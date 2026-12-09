@@ -69,12 +69,22 @@ body.mqm #list{cursor:crosshair;user-select:none}
 #rp .ph{padding:8px 12px;margin:0;border-bottom:1px solid var(--bd)}
 #rp .cb2{padding:12px;display:flex;flex-direction:column;gap:8px}
 #rp input:not([type=checkbox]){width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:inherit}
+#tb{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:4px}#tb>button{flex:none;white-space:nowrap}
+.ans{cursor:pointer}
+.tip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:4px 0}
+#tp{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,94vw);background:#fff6b0;color:#3b3200;border-color:#e0c94a;padding:12px 16px}
+#tp .ph{margin-bottom:6px}#tp ol{margin:0;padding-left:1.4em}#tp button{background:transparent;color:#3b3200;border-color:#c9b43a}
+#fs.p{color:var(--bg)}
+.chh{width:100%;text-align:left;font-weight:600}
+.chr{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;margin:4px 0;background:var(--card);cursor:pointer;user-select:none;-webkit-user-select:none}
+.chr .ck{width:24px;height:24px;flex:none;border:2px solid var(--bd);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--bg)}
+.chr.on{border-color:var(--ac)}.chr.on .ck{background:var(--ac);border-color:var(--ac)}.chr:not(.on)>span:last-child{color:var(--mut)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head><body>
 <header>
 <button id="t3">书架</button><button id="t1" class="p">整理</button><button id="t2">刷题</button><span id="ttl"></span><span class="sp"></span>
-<span id="st"></span><button id="fsv" title="保存">💾</button>
+<span id="st"></span><button id="fsv" title="保存">💾</button><button id="fs" title="全屏">⛶</button>
 </header>
 <main>
 <section id="v1">
@@ -83,7 +93,7 @@ body.mqm #list{cursor:crosshair;user-select:none}
 <textarea id="ta" placeholder="粘贴提纲，每行一条。带缩进或 - 的会保留层级"></textarea>
 <div class="bar"><button id="add" class="p">开始编辑</button></div></details>
 <div class="stk" id="sk"><div class="bar" id="tb"></div><div id="ban" class="ban" hidden></div></div>
-<div class="meta">回车 = 框内换行；Ctrl+Enter = 分点编号；Tab / 「框选」按钮 = 开关框选模式；按住方框拖动 = 连续勾选；涂色：点「涂色」选样式后，选中文字即涂（同样式再涂一次取消）；先选字再点「涂色」＝只涂这一次；图片：点「图片」或直接粘贴，插入时选择是否压缩</div>
+<div class="meta tip" id="tip" title="点击换一句，长按看全部"></div>
 <div class="bar"><button id="plus0">＋ 开头加一行</button></div>
 <div id="list"></div>
 <div class="bar"><button id="plus">＋ 末尾加一行</button><button id="cv" class="p">转换为卡片</button></div>
@@ -92,21 +102,20 @@ body.mqm #list{cursor:crosshair;user-select:none}
 <input type="file" id="imf" accept="image/*" hidden>
 <section id="v2" hidden>
 <div class="stk"><div class="bar" id="sb"><input id="sq" placeholder="搜索题目和答案"><select id="sc" title="搜索范围"></select><button id="sg" title="搜索并跳转">🔍</button><span class="meta" id="sn"></span></div></div>
-<div class="meta">范围（点选章节）</div>
-<div class="bar" id="chips"></div>
+<div id="chips"></div>
 <label><input type="checkbox" id="wo"> 只刷错题</label>
 <div id="card"></div>
 </section>
 <section id="v3" hidden></section>
 </main>
 <div id="ov"><div id="ovc"></div></div>
-<div class="pop" id="pal" hidden></div><div class="pop" id="cus" hidden></div><div class="pop" id="rp" hidden></div>
+<div class="pop" id="pal" hidden></div><div class="pop" id="cus" hidden></div><div class="pop" id="rp" hidden></div><div class="pop" id="tp" hidden></div>
 <script>
 const $=s=>document.querySelector(s),el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>s.replace(/[&<>]/g,m=>'&#'+m.charCodeAt(0)+';');
 const plain=h=>{const d=el('div');d.innerHTML=h||'';return d.textContent};
-let fm=null,sf=null,jump=null,hlId=null,hlQ='',hlEx=false,sr=null,R,S,hist=[],ss=new Set(),mq=null,mqm=false,ban=false,bi=-1,sel=new Set(),foc=null,want=null,fh=null,tm,deck=null,pos=0,drag=null,lastBox=null,lastR=null;
+let chOpen=true,fm=null,sf=null,jump=null,hlId=null,hlQ='',hlEx=false,sr=null,R,S,hist=[],ss=new Set(),mq=null,mqm=false,ban=false,bi=-1,sel=new Set(),foc=null,want=null,fh=null,tm,deck=null,pos=0,drag=null,lastBox=null,lastR=null;
 function nl(t){return{id:uid(),title:t||'',items:[],cfg:{off:[],wo:0}}}
 function norm(d){if(d&&!d.libs&&d.items)d={libs:[Object.assign({id:uid()},d)]};d=d||{};d.libs=d.libs||[];if(!d.libs.length)d.libs.push(nl());
 d.folders=d.folders||[];d.folders.forEach(f=>{f.id=f.id||uid();f.name=f.name||'未命名文件夹'});
@@ -207,7 +216,7 @@ else if(a==='mqs')mqMode();
 else if(a==='cus')cus(e.target);
 else mut(act[a])};
 function fin(){const rs=[...document.querySelectorAll('#cus .cr')];S.cfg.ord=rs.map(r=>r.dataset.k);S.cfg.hide=rs.filter(r=>!r.querySelector('input').checked).map(r=>r.dataset.k);save();tbar();closeP()}
-function closeP(){$('#pal').hidden=$('#cus').hidden=$('#rp').hidden=true}
+function closeP(){$('#pal').hidden=$('#cus').hidden=$('#rp').hidden=$('#tp').hidden=true}
 function popup(P,b){const was=!P.hidden;closeP();if(was)return;P.hidden=false;const r=b.getBoundingClientRect();P.style.top=r.bottom+4+'px';P.style.left=Math.max(8,Math.min(r.left,innerWidth-P.offsetWidth-8))+'px'}
 document.addEventListener('mousedown',e=>{if(!e.target.closest('.pop,#tb'))closeP()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeP()});
@@ -350,7 +359,8 @@ if(!g.length){o.push({t:'',k:n.k});return}g.forEach((t,i)=>o.push({t:strip(t),k:
 function nodes(list,P){pts(list).forEach((n,i)=>{const w=el('div','nd'),b=el('div','ans mask'),s=el('div','sub');
 b.innerHTML='<b>'+(i+1)+'</b><span>点击显示</span>';
 b.open=()=>{if(!b.classList.contains('mask'))return;b.classList.remove('mask');b.lastChild.innerHTML=n.t||'';hyd(b.lastChild);nodes(n.k,s)};
-b.onclick=b.open;w.append(b,s);P.append(w)})}
+b.cover=()=>{b.classList.add('mask');b.lastChild.textContent='点击显示';s.innerHTML=''};
+b.onclick=()=>b.classList.contains('mask')?b.open():b.cover();w.append(b,s);P.append(w)})}
 const LN=L=>L.title||'未命名题库';
 function mark(root,k){const kl=k.toLowerCase(),w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
 ns.forEach(t=>{if(t.parentElement.closest('b,button'))return;const s=t.data,sl=s.toLowerCase();let i=sl.indexOf(kl);if(i<0)return;const f=document.createDocumentFragment();let p=0;
@@ -362,8 +372,18 @@ if([...sc.options].some(o=>o.value===old))sc.value=old;sc.disabled=sc.options.le
 function draw2(){const Ls=sLibs(),multi=isFm(),all=qs(Ls),m=new Map();scopeOpts();
 all.forEach(q=>{const k=q.L.id+'\u0001'+q.ch,e=m.get(k)||{L:q.L,ch:q.ch,n:0};e.n++;m.set(k,e)});
 const C=$('#chips');C.innerHTML='';
-m.forEach(e=>{const off=e.L.cfg.off,b=el('button','chip'+(off.includes(e.ch)?'':' on'));b.textContent=(multi?LN(e.L)+' · ':'')+e.ch+'（'+e.n+'）';
-b.onclick=()=>{const j=off.indexOf(e.ch);j<0?off.push(e.ch):off.splice(j,1);save();deck=null;draw2()};C.append(b)});
+const es=[...m.values()],cnt=()=>es.filter(e=>!e.L.cfg.off.includes(e.ch)).length;
+const hd=el('button','chh'),hdt=()=>hd.textContent=(chOpen?'▾ ':'▸ ')+'章节（已选 '+cnt()+' / '+es.length+'）';hdt();
+const lst=el('div'),bt=el('div','bar');lst.hidden=bt.hidden=!chOpen;
+hd.onclick=()=>{chOpen=!chOpen;hdt();lst.hidden=bt.hidden=!chOpen};
+es.forEach(e=>{const off=e.L.cfg.off,r=el('div','chr'),ck=el('span','ck'),nm=el('span');nm.textContent=(multi?LN(e.L)+' · ':'')+e.ch+'（'+e.n+'）';
+const pn=()=>{const on=!off.includes(e.ch);r.classList.toggle('on',on);ck.textContent=on?'√':''};pn();
+r.onclick=()=>{const j=off.indexOf(e.ch);j<0?off.push(e.ch):off.splice(j,1);save();pn();hdt()};r.append(ck,nm);lst.append(r)});
+const bb=(n,f,c)=>{const b=el('button',c||'');b.textContent=n;b.onclick=f;bt.append(b)};
+bb('全选',()=>{es.forEach(e=>{const o=e.L.cfg.off,i=o.indexOf(e.ch);if(i>=0)o.splice(i,1)});save();draw2()});
+bb('全不选',()=>{es.forEach(e=>{const o=e.L.cfg.off;if(!o.includes(e.ch))o.push(e.ch)});save();draw2()});
+bb('筛选',()=>{if(!cnt()){alert('先勾选要刷的章节');return}deck=null;draw2()},'p');
+C.append(hd,lst,bt);
 $('#wo').checked=WO();
 if(!deck){deck=shuf(all.filter(q=>!q.L.cfg.off.includes(q.ch)&&(!WO()||q.x.w)).map(q=>q.x.id));pos=0}
 if(jump){const j=deck.indexOf(jump);if(j>=0)pos=j;else{const e=deck.length;deck.splice(e?pos+1:0,0,jump);pos=e?pos+1:0}hlId=jump;jump=null}
@@ -458,6 +478,22 @@ dot();
 $('#ttl').onclick=()=>{const t=$('#ttl');if(t.querySelector('input')||fmView())return;const i=el('input');i.id='ti';i.value=S.title||'';t.textContent='';t.append(i);i.focus();i.select();
 let done=0;i.onblur=()=>{if(done)return;done=1;const v=i.value.trim();if(v!==(S.title||'')){snap();S.title=v;save()}paintT()};
 i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.value=S.title||'';i.blur()}}};
+/* toolbar: wheel scrolls sideways */
+$('#tb').addEventListener('wheel',e=>{const T=e.currentTarget;if(T.scrollWidth>T.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();T.scrollLeft+=e.deltaY}},{passive:false});
+/* fullscreen */
+const FSE=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('#fs').onclick=()=>{const d=document,r=d.documentElement;try{if(FSE())(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const f=r.requestFullscreen||r.webkitRequestFullscreen;if(!f){alert('当前浏览器不支持全屏');return}f.call(r)}}catch(e){}};
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{const b=$('#fs');b.classList.toggle('p',!!FSE());b.title=FSE()?'退出全屏':'全屏'}));
+/* tips: one line, click = random next, long-press = sticky note with all */
+const TIPS=['回车 = 框内换行','Ctrl+Enter = 分点编号','Tab / 「框选」按钮 = 开关框选模式','按住方框拖动 = 连续勾选','涂色：点「涂色」选样式后，选中文字即涂（同样式再涂一次取消）','先选字再点「涂色」＝只涂这一次','图片：点「图片」或直接粘贴，插入时选择是否压缩'];
+let tpi=Math.random()*TIPS.length|0,tlp=0,tlt;
+const tipShow=()=>$('#tip').textContent='💡 '+TIPS[tpi];
+function tipNext(){let k;do{k=Math.random()*TIPS.length|0}while(k===tpi&&TIPS.length>1);tpi=k;tipShow()}
+function tipAll(){const P=$('#tp');closeP();P.innerHTML='<div class="ph"><b>📝 小提示</b><span class="sp"></span><button id="tx" title="关闭">✕</button></div><ol>'+TIPS.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>';$('#tx').onclick=closeP;P.hidden=false}
+{const T=$('#tip');tipShow();
+T.onpointerdown=e=>{if(e.button)return;tlp=0;clearTimeout(tlt);tlt=setTimeout(()=>{tlp=1;tipAll()},500)};
+['pointerup','pointerleave','pointercancel'].forEach(n=>T.addEventListener(n,()=>clearTimeout(tlt)));
+T.onclick=()=>{if(tlp){tlp=0;return}tipNext()};T.oncontextmenu=e=>e.preventDefault()}
 if(!S.items.length)$('#imp').open=true;
 tbar();refresh();
 </script></body></html>
