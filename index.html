@@ -79,6 +79,14 @@ body.mqm #list{cursor:crosshair;user-select:none}
 .chr{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;margin:4px 0;background:var(--card);cursor:pointer;user-select:none;-webkit-user-select:none}
 .chr .ck{width:24px;height:24px;flex:none;border:2px solid var(--bd);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--bg)}
 .chr.on{border-color:var(--ac)}.chr.on .ck{background:var(--ac);border-color:var(--ac)}.chr:not(.on)>span:last-child{color:var(--mut)}
+#aw{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;padding:14px;overflow:auto}
+#aw[hidden]{display:none}
+#aw>div{background:var(--bg);border-radius:10px;padding:14px;max-width:640px;margin:auto;display:flex;flex-direction:column;gap:8px}
+#aw .bar{margin:0;align-items:center}#aw textarea{margin:0;min-height:90px}
+#aw input,#aw select{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:inherit}
+.qt{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px}
+#aw .prev{max-height:22vh;overflow:auto}
+.qa{margin:8px 0}.qa summary{cursor:pointer}.qa .qt{margin:6px 0}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head><body>
@@ -118,7 +126,7 @@ const plain=h=>{const d=el('div');d.innerHTML=h||'';return d.textContent};
 let chOpen=true,fm=null,sf=null,jump=null,hlId=null,hlQ='',hlEx=false,sr=null,R,S,hist=[],ss=new Set(),mq=null,mqm=false,ban=false,bi=-1,sel=new Set(),foc=null,want=null,fh=null,tm,deck=null,pos=0,drag=null,lastBox=null,lastR=null;
 function nl(t){return{id:uid(),title:t||'',items:[],cfg:{off:[],wo:0}}}
 function norm(d){if(d&&!d.libs&&d.items)d={libs:[Object.assign({id:uid()},d)]};d=d||{};d.libs=d.libs||[];if(!d.libs.length)d.libs.push(nl());
-d.folders=d.folders||[];d.folders.forEach(f=>{f.id=f.id||uid();f.name=f.name||'未命名文件夹'});
+d.folders=d.folders||[];d.qa=d.qa||{};d.folders.forEach(f=>{f.id=f.id||uid();f.name=f.name||'未命名文件夹'});
 d.libs.forEach(l=>{l.id=l.id||uid();l.items=l.items||[];l.cfg=l.cfg||{};l.cfg.off=l.cfg.off||[];if(l.f&&!d.folders.some(f=>f.id===l.f))delete l.f});if(!d.libs.some(l=>l.id===d.cur))d.cur=d.libs[0].id;return d}
 function use(id){R.cur=id;S=R.libs.find(l=>l.id===id)}
 const FD=id=>id&&R.folders.find(f=>f.id===id),isFm=()=>!!FD(fm),sLibs=()=>isFm()?R.libs.filter(l=>l.f===fm):[S],WO=()=>isFm()?!!FD(fm).wo:!!S.cfg.wo;
@@ -165,7 +173,7 @@ $('#rx').onclick=closeP;$('#iz').onclick=()=>{closeP();putImg(z.url,tg)};$('#io'
 iload().then(o=>{if(Object.keys(o).length){Object.assign(IM,o);refresh()}}).catch(()=>{});
 let pend=null,bad=false;
 const dot=()=>{const b=$('#fsv');b.classList.toggle('ok',!!fh&&!bad);b.title=fh?(bad?'保存失败，点击重试：':'自动保存已开启，点击立即保存：')+fh.name:pend?'点击允许保存到 '+pend.name:'点击选择存档文件'};
-async function wr(){try{const w=await fh.createWritable();await w.write(pack());await w.close();bad=false;st('已保存 '+tnow())}catch(e){bad=true;st('文件保存失败，仅浏览器暂存')}dot()}
+async function wr(){const h=fh,data=pack();try{const w=await h.createWritable();await w.write(data);await w.close();bad=false;st('已保存 '+tnow())}catch(e){bad=true;st('文件保存失败，仅浏览器暂存')}dot()}
 const fmView=()=>isFm()&&!$('#v2').hidden;
 const paintT=()=>{const t=$('#ttl');if(fmView()){t.textContent='📁 '+FD(fm).name;t.title='';return}t.textContent=S.title||'＋ 题库名';t.title='点击修改题库名'};
 const refresh=()=>{paintT();drawBan();!$('#v3').hidden?drawShelf():$('#v1').hidden?draw2():draw()};
@@ -400,9 +408,9 @@ const bar=el('div','bar');
 [['没记住',()=>{x.w=1;save();next()}],['记住',()=>{delete x.w;save();next()}],
 ['全部展开',()=>{let m;while(m=h.querySelector('.mask'))m.open();if(hlId===x.id&&hlQ)mark(h,hlQ)}],['概览',ov],['跳过',next],
 ['斩题',()=>{if(!confirm('删除这道题及其答案？'))return;const L=q.L,del=()=>{let c=1;while(L.items[q.i+c]&&L.items[q.i+c].d>x.d&&!isR(L.items[q.i+c]))c++;L.items.splice(q.i,c)};
-if(L===S)mut(del);else{del();save();deck=null;draw2()}}]
+if(L===S)mut(del);else{del();save();deck=null;draw2()}}],['询问',()=>askOpen(q,k)]
 ].forEach(([n,f],i)=>{const b=el('button',i<2?'p':'');b.textContent=n;b.onclick=f;bar.append(b)});
-B.append(bar)}
+B.append(bar);const Q=el('div');Q.id='qal';Q.dataset.id=x.id;B.append(Q);qaDraw()}
 function next(){hlId=null;pos++;if(pos>=deck.length)deck=null;draw2()}
 function ov(){const C=$('#ovc');C.innerHTML='<button id="cl">关闭</button>';const Ls=sLibs();
 Ls.forEach(L=>{if(isFm()){const h=el('div','meta');h.textContent='【'+LN(L)+'】';C.append(h)}let ch='（未分章）';
@@ -445,7 +453,7 @@ if(sf)btn('← 书架',()=>{sf=null;ss.clear();drawShelf()});
 btn('＋ 新建题库',()=>{const l=nl();if(sf)l.f=sf;R.libs.push(l);openLib(l.id,1)},'p');
 if(!sf)btn('＋ 新建文件夹',()=>{const n=prompt('文件夹名');if(n===null)return;R.folders.push({id:uid(),name:n.trim()||'未命名文件夹',wo:0});save();drawShelf()});
 btn('全选',()=>{if(!sf)R.folders.forEach(f=>ss.add(f.id));libsIn().forEach(l=>ss.add(l.id));drawShelf()});
-btn('取消',()=>{ss.clear();drawShelf()});btn('移动所选',moveWin);btn('删除所选',delSel);
+btn('取消',()=>{ss.clear();drawShelf()});btn('移动所选',moveWin);btn('删除所选',delSel);btn('导出所选',exportSel);btn('导入',importPick);
 B.append(bar);
 if(sf){const h=el('div','meta');h.textContent='📁 '+FD(sf).name;B.append(h)}
 const chk=id=>{const c=el('input');c.type='checkbox';c.checked=ss.has(id);c.onchange=()=>{c.checked?ss.add(id):ss.delete(id)};return c};
@@ -466,13 +474,45 @@ const idb=(m,v)=>new Promise((ok,no)=>{const q=indexedDB.open('rc-fh',1);q.onupg
 q.onsuccess=()=>{const s=q.result.transaction('h',m==='get'?'readonly':'readwrite').objectStore('h'),r=m==='get'?s.get('fh'):s.put(v,'fh');r.onsuccess=()=>ok(r.result);r.onerror=()=>no()}});
 const bind=h=>{fh=h;idb('set',h).catch(()=>{})};
 function loadArc(d){R=norm(d);{const im=R.imgs;delete R.imgs;if(im)Object.keys(im).forEach(k=>{IM[k]=im[k];iput(k,im[k])})}use(R.cur);fm=null;sf=null;hist=[];ban=false;sel.clear();ss.clear();deck=null;tbar();tab(1)}
-$('#fsv').onclick=async()=>{try{let h=fh||pend;
-if(!h){if(!window.showSaveFilePicker){alert('当前浏览器不支持文件存档，请用电脑版 Edge / Chrome');return}
-h=await showSaveFilePicker({suggestedName:'背诵卡片.json',...FT});
-const f=await h.getFile();if(f.size>0){let d=null;try{d=JSON.parse(await f.text())}catch(e){}
-if(d&&(d.libs||d.items)&&confirm('「'+h.name+'」里已有存档。\n确定：读取它（当前页面的内容会被替换）\n取消：用当前页面的内容覆盖它'))loadArc(d)}}
-else if(await h.requestPermission({mode:'readwrite'})!=='granted'){st('没有获得保存权限');dot();return}
-fh=h;pend=null;bad=false;bind(h);dirty=1;flush()}catch(e){dot()}};
+const isArc=d=>!!d&&(Array.isArray(d.libs)||Array.isArray(d.items));
+const readJ=async f=>{try{return JSON.parse(await f.text())}catch(e){return null}};
+function cleanT(h){const t=el('template');t.innerHTML=String(h||'');[...t.content.querySelectorAll('*')].reverse().forEach(n=>{
+if(!/^(SPAN|IMG|BR|B|I|U|S|EM|STRONG|SUB|SUP|MARK|FONT|DIV|P)$/.test(n.tagName)){n.replaceWith(document.createTextNode(n.textContent));return}
+[...n.attributes].forEach(at=>{if(!['style','data-i','color'].includes(at.name)||/url\s*\(/i.test(at.value))n.removeAttribute(at.name)})});return t.innerHTML}
+function clean(d){(d.libs||[d]).forEach(l=>(l.items||[]).forEach(x=>x.t=cleanT(x.t)));return d}
+function box(title,msg,btns){const P=$('#rp');closeP();P.style.top='';P.style.left='';P.innerHTML='<div class="ph"><b></b><span class="sp"></span><button id="rx" title="关闭">✕</button></div><div class="cb2"><div class="meta"></div></div>';
+P.querySelector('b').textContent=title;P.querySelector('.meta').textContent=msg;const B=P.querySelector('.cb2');
+btns.forEach(([n,f,c])=>{const b=el('button',c||'');b.textContent=n;b.onclick=()=>{closeP();f()};B.append(b)});$('#rx').onclick=closeP;P.hidden=false}
+async function useFile(h,data){try{if(await h.requestPermission({mode:'readwrite'})!=='granted'){st('没有获得保存权限');return}
+flush();fh=h;pend=null;bad=false;bind(h);if(data)loadArc(clean(data));dirty=1;flush();dot()}catch(e){st('操作失败，存档没有改动');dot()}}
+async function openArc(){let h,f;try{[h]=await showOpenFilePicker(FT);f=await h.getFile()}catch(e){return}
+if(!f.size){useFile(h);return}const d=await readJ(f);
+if(d&&d.kind==='rc-export'){alert('「'+h.name+'」是导出文件，请到书架用「导入」');return}
+if(!isArc(d)){alert('无效文件：「'+h.name+'」不是背诵卡片存档');return}
+box('找到存档',h.name+'：要怎么处理？',[['使用它（当前页面内容会被替换）',()=>useFile(h,d),'p'],['用当前内容覆盖它',()=>{if(confirm('确定覆盖「'+h.name+'」？里面原有内容会丢失'))useFile(h)}],['取消',()=>{}]])}
+async function newArc(){let h;try{h=await showSaveFilePicker({suggestedName:'背诵卡片.json',...FT});const f=await h.getFile();
+if(f.size){alert('这个文件里已有内容，没有改动。要用旧存档请点「打开已有存档」');return}}catch(e){return}useFile(h)}
+$('#fsv').onclick=()=>{if(!window.showOpenFilePicker){alert('当前浏览器不支持文件存档，请用电脑版 Edge / Chrome');return}
+const b=[];if(fh)b.push(['立即保存',()=>{dirty=1;flush()},'p']);else if(pend){const h=pend;b.push(['继续使用 '+h.name,()=>useFile(h),'p'])}
+b.push(['打开已有存档',openArc],['新建存档',newArc]);
+box('存档',fh?'当前：'+fh.name+(bad?'（上次保存失败）':'（自动保存中）'):'还没有连接存档文件',b)};
+/* 导出 / 导入 */
+function exportSel(){const F=R.folders.filter(f=>ss.has(f.id)),fs=new Set(F.map(f=>f.id)),L=R.libs.filter(l=>ss.has(l.id)||fs.has(l.f));
+if(!L.length&&!F.length){alert('先勾选要导出的题库或文件夹');return}
+const d={kind:'rc-export',folders:F,libs:L.map(l=>{const c={...l};if(!fs.has(c.f))delete c.f;return c})},imgs={};
+d.qa={};d.libs.forEach(l=>l.items.forEach(x=>{if(R.qa[x.id])d.qa[x.id]=R.qa[x.id]}));
+refs(JSON.stringify(d)).forEach(k=>{if(IM[k])imgs[k]=IM[k]});d.imgs=imgs;
+const a=el('a'),name=F.length===1&&L.every(l=>l.f===F[0].id)?F[0].name:L.length===1?L[0].title||'题库':'题库'+L.length+'个';
+a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='背诵卡片导出-'+name.replace(/[\\/:*?"<>|]/g,'_')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);st('已导出 '+L.length+' 个题库')}
+async function importFile(f){const d=await readJ(f);let libs,folders;
+try{if(!isArc(d))throw 0;clean(d);libs=d.libs||[d];folders=d.folders||[];
+const im=d.imgs||{},map={};Object.keys(im).forEach(k=>{let n=k;if(IM[k]&&IM[k]!==im[k])n=map[k]=uid();IM[n]=im[k];iput(n,im[k])});
+const fm2={};if(!sf)folders.forEach(o=>{const n={...o,id:uid(),name:o.name||'未命名文件夹'};fm2[o.id]=n.id;R.folders.push(n)});
+libs.forEach(l=>{const n={...l,id:uid(),cfg:{off:[],wo:0,...l.cfg},items:(l.items||[]).map(x=>{let t=x.t;for(const k in map)t=t.split('data-i="'+k+'"').join('data-i="'+map[k]+'"');const id=uid();if(d.qa&&Array.isArray(d.qa[x.id]))R.qa[id]=d.qa[x.id];return{...x,id,t}})};
+const to=sf||fm2[l.f];if(to)n.f=to;else delete n.f;R.libs.push(n)})}
+catch(e){alert('无效文件：不是背诵卡片的导出或存档文件');return}
+ss.clear();save();drawShelf();st('已导入 '+libs.length+' 个题库')}
+function importPick(){const i=el('input');i.type='file';i.accept='.json';i.onchange=()=>{if(i.files[0])importFile(i.files[0])};i.click()}
 (async()=>{try{const h=await idb('get');if(h){if(await h.queryPermission({mode:'readwrite'})==='granted'){fh=h;st('自动保存已开启')}else pend=h}}catch(e){}dot()})();
 dot();
 $('#ttl').onclick=()=>{const t=$('#ttl');if(t.querySelector('input')||fmView())return;const i=el('input');i.id='ti';i.value=S.title||'';t.textContent='';t.append(i);i.focus();i.select();
@@ -494,6 +534,53 @@ function tipAll(){const P=$('#tp');closeP();P.innerHTML='<div class="ph"><b>📝
 T.onpointerdown=e=>{if(e.button)return;tlp=0;clearTimeout(tlt);tlt=setTimeout(()=>{tlp=1;tipAll()},500)};
 ['pointerup','pointerleave','pointercancel'].forEach(n=>T.addEventListener(n,()=>clearTimeout(tlt)));
 T.onclick=()=>{if(tlp){tlp=0;return}tipNext()};T.oncontextmenu=e=>e.preventDefault()}
+
+/* 询问：API 与提示词只存本机，不进存档 */
+const PROMPT='你是帮助学生背书的助手。根据给出的卡片（章节、题目、答案）回答。用户提了问题就针对问题回答；没有提问时，讲清这道题的意思、各要点之间的逻辑，并给出记忆方法。卡片里的内容如有疑似错误请指出。用简洁清楚的中文，直接回答。';
+const lsg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('保存失败：浏览器存储不可用')}};
+let AI=lsg('rc-api')||lsg('mmapi');if(!AI||!Array.isArray(AI.list))AI={list:[],cur:null};
+let PS=lsg('rc-prompt');if(!PS||!Array.isArray(PS.list))PS={cur:'d',dt:null,list:[]};
+const aiCur=()=>AI.list.find(a=>a.id===AI.cur)||null,prAll=()=>[{id:'d',name:'默认',text:PS.dt==null?PROMPT:PS.dt},...PS.list],prCur=()=>prAll().find(p=>p.id===PS.cur)||prAll()[0];
+const aiBase=u=>(u||'').trim().replace(/[?#].*$/,'').replace(/\/+$/,'').replace(/\/(chat\/completions|messages|models)$/,'');
+const v1=b=>/\/v1$/.test(b)?b:b+'/v1';
+const aiHead=a=>a.fmt==='anthropic'?{'x-api-key':a.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}:{Authorization:'Bearer '+a.key};
+async function aiFetch(url,o){const r=await fetch(url,o),raw=await r.text();let j=null;try{j=JSON.parse(raw)}catch(e){}
+if(!r.ok)throw new Error('HTTP '+r.status+'：'+(j&&j.error&&(j.error.message||j.error)||raw.slice(0,200)));if(!j)throw new Error('接口返回的不是 JSON');return j}
+const aw=el('div');aw.id='aw';aw.hidden=true;aw.innerHTML='<div></div>';document.body.append(aw);aw.addEventListener('keydown',e=>e.stopPropagation());
+let AQ=null,aab=null;
+function awShow(html){aw.firstChild.innerHTML=html;aw.hidden=false}
+const on=(id,f)=>{$('#'+id).onclick=f};
+function awClose(){if(aab)aab.abort();aw.hidden=true}
+const txt=h=>{const d=el('template');d.innerHTML=String(h||'').replace(/<img[^>]*>/g,'［图］').replace(/<br\s*\/?>/g,'\n');return d.content.textContent};
+function askOpen(q,k){const x=q.x;AQ={id:x.id,q:'',card:'【章节】'+q.ch+'\n【题目】'+txt(x.t)+'\n【答案】\n'+(k.map(y=>'  '.repeat(Math.max(0,y.d-x.d-1))+txt(y.t).replace(/\n/g,'\n'+'  '.repeat(Math.max(0,y.d-x.d-1)))).join('\n')||'（无）')};askMain()}
+function askMain(){const a=aiCur();awShow('<div class="bar"><b>询问</b><span class="sp"></span><button id="ax">✕</button></div><div class="bar"><button id="aap"></button><button id="aset">⚙ 设置</button></div><div class="bar"><button id="apr"></button></div><div class="qt prev meta" id="apv"></div><textarea id="aq" placeholder="想问什么？可以不填，直接点「询问」"></textarea><div class="meta" id="ae"></div><div class="qt" id="aan" hidden></div><div class="bar"><span class="sp"></span><button id="acp" hidden>复制</button><button id="ago" class="p">询问</button></div>');
+$('#aap').textContent=(a?a.name+(a.model?' · '+a.model:''):'选择 API')+' ▾';$('#apr').textContent='提示词：'+prCur().name+' ▾';$('#apv').textContent=AQ.card;$('#aq').value=AQ.q;$('#aq').oninput=e=>AQ.q=e.target.value;
+on('ax',awClose);on('aap',apiList);on('aset',apiList);on('apr',prEdit);on('ago',askGo);on('acp',()=>navigator.clipboard.writeText($('#aan').textContent).then(()=>$('#ae').textContent='已复制').catch(()=>$('#ae').textContent='请长按回答手动复制'))}
+async function askGo(){const a=aiCur(),er=$('#ae'),bt=$('#ago');if(!a){er.textContent='请先选择或添加 API';return}
+if(!a.url||!a.model||!a.key){er.textContent='这组 API 的地址、密钥或模型没填全';return}if(/[^\x20-\x7e]/.test(a.key)){er.textContent='密钥里有非英文字符，请检查';return}
+const id=AQ.id,q=AQ.q.trim(),u=AQ.card+'\n\n【问题】\n'+(q||'（没有提问，请讲解这道题）'),sys=prCur().text.trim()||PROMPT,ab=aab=new AbortController(),tm=setTimeout(()=>ab.abort(),180000);bt.disabled=true;bt.textContent='生成中…';er.textContent='';
+try{const an=a.fmt==='anthropic',b=aiBase(a.url),j=await aiFetch(an?v1(b)+'/messages':b+'/chat/completions',{method:'POST',signal:ab.signal,headers:{...aiHead(a),'Content-Type':'application/json'},body:JSON.stringify(an?{model:a.model,max_tokens:8000,system:sys,messages:[{role:'user',content:u}]}:{model:a.model,messages:[{role:'system',content:sys},{role:'user',content:u}]})});
+const out=String(an?(j.content||[]).map(c=>c.text||'').join(''):(j.choices&&j.choices[0]&&j.choices[0].message.content)||'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(!out)throw new Error('模型没有返回内容');
+const e={id:uid(),q:q||'讲解这道题',a:out,ts:Date.now()};(R.qa[id]=R.qa[id]||[]).push(e);save();qaDraw(e.id);
+if(er.isConnected){$('#aan').textContent=out;$('#aan').hidden=false;$('#acp').hidden=false;er.textContent='已记录在卡片下方'+((j.stop_reason==='max_tokens'||j.choices&&j.choices[0].finish_reason==='length')?'（输出被截断）':'')}}
+catch(e){er.textContent=e.name==='AbortError'?'已取消或超时':e instanceof TypeError?'请求失败：地址有误、网络不通，或服务商不允许浏览器直接访问（CORS）':'失败：'+e.message}
+finally{clearTimeout(tm);if(aab===ab)aab=null;bt.disabled=false;bt.textContent='询问'}}
+function qaDraw(open){const B=$('#qal');if(!B)return;B.innerHTML='';const id=B.dataset.id;(R.qa[id]||[]).forEach(e=>{const d=el('details','qa'),s=el('summary'),t=el('div','qt'),b=el('button');d.open=e.id===open;s.textContent='问：'+e.q;t.textContent=e.a;b.textContent='删除这条';
+b.onclick=()=>{if(!confirm('删除这条问答？'))return;R.qa[id]=R.qa[id].filter(y=>y.id!==e.id);if(!R.qa[id].length)delete R.qa[id];save();qaDraw()};d.append(s,t,b);B.append(d)})}
+function apiList(){if(aab)return;awShow('<div class="bar"><b>API 设置</b></div><div id="al"></div><div class="bar"><button id="aad">＋ 新增</button><span class="sp"></span><button id="adn">完成</button></div><div class="meta">点名称选用。密钥只保存在本机浏览器里，不进存档和导出文件。</div>');
+AI.list.forEach(a=>{const r=el('div','bar'),b=el('button',a.id===AI.cur?'p':''),c=el('button');b.textContent=a.name+(a.model?' · '+a.model:'');b.onclick=()=>{AI.cur=a.id;lss('rc-api',AI);askMain()};c.textContent='编辑';c.onclick=()=>apiEdit(a);r.append(b,c);$('#al').append(r)});
+on('aad',()=>apiEdit({id:uid(),name:'',fmt:'openai',url:'',key:'',model:''}));on('adn',askMain)}
+function apiEdit(a){awShow('<div class="bar"><b>编辑 API</b></div><label>名称<input id="en"></label><label>格式<select id="ef"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option></select></label><label>接口地址<input id="eu" autocapitalize="off"></label><label>密钥<input id="ek" type="password" autocomplete="off"></label><label>模型<input id="em" list="eml" autocapitalize="off"></label><datalist id="eml"></datalist><div class="bar"><button id="eg">拉取模型</button><span class="meta" id="es"></span></div><div class="bar"><button id="ed">删除</button><span class="sp"></span><button id="ec">取消</button><button id="ev" class="p">保存</button></div>');
+const F={name:'en',fmt:'ef',url:'eu',key:'ek',model:'em'},get=()=>{const o={id:a.id};for(const k in F)o[k]=$('#'+F[k]).value.trim();return o};for(const k in F)$('#'+F[k]).value=a[k]||'';
+on('eg',async()=>{const o=get(),es=$('#es'),b=aiBase(o.url);es.textContent='拉取中…';try{const j=await aiFetch(o.fmt==='anthropic'?v1(b)+'/models?limit=1000':b+'/models',{headers:aiHead(o)}),L=(j.data||[]).map(m=>m.id);$('#eml').innerHTML='';L.forEach(m=>{const p=el('option');p.value=m;$('#eml').append(p)});es.textContent=L.length+' 个模型，清空模型框即可选择'}catch(e){es.textContent='拉取失败：'+e.message}});
+on('ev',()=>{const o=get();o.name=o.name||'未命名';const i=AI.list.findIndex(x=>x.id===o.id);i<0?AI.list.push(o):AI.list[i]=o;AI.cur=o.id;lss('rc-api',AI);askMain()});
+on('ed',()=>{if(!confirm('删除这组 API？'))return;AI.list=AI.list.filter(x=>x.id!==a.id);lss('rc-api',AI);apiList()});on('ec',apiList)}
+function prEdit(){if(aab)return;const p=prCur(),d=p.id==='d';awShow('<div class="bar"><b>提示词</b></div><label>当前预设<select id="ps"></select></label><label id="pnl">名称<input id="pn"></label><label>内容<textarea id="pt" style="min-height:180px"></textarea></label><div class="bar"><button id="pa">＋ 新增</button><button id="pd"></button><span class="sp"></span><button id="pk" class="p">完成</button></div>');
+prAll().forEach(x=>{const o=el('option');o.value=x.id;o.textContent=x.name;$('#ps').append(o)});$('#ps').value=p.id;$('#pn').value=p.name;$('#pt').value=p.text;$('#pnl').hidden=d;$('#pd').textContent=d?'恢复默认':'删除预设';
+const keep=()=>{if(d){const v=$('#pt').value;PS.dt=v===PROMPT?null:v}else{const o=PS.list.find(x=>x.id===p.id);o.name=$('#pn').value.trim()||'未命名';o.text=$('#pt').value}lss('rc-prompt',PS)};
+$('#ps').onchange=e=>{const v=e.target.value;keep();PS.cur=v;lss('rc-prompt',PS);prEdit()};
+on('pa',()=>{keep();const n={id:uid(),name:'新预设',text:$('#pt').value};PS.list.push(n);PS.cur=n.id;lss('rc-prompt',PS);prEdit()});
+on('pd',()=>{if(!confirm(d?'把默认提示词恢复成初始内容？':'删除这个预设？'))return;if(d)PS.dt=null;else{PS.list=PS.list.filter(x=>x.id!==p.id);PS.cur='d'}lss('rc-prompt',PS);prEdit()});on('pk',()=>{keep();askMain()})}
 if(!S.items.length)$('#imp').open=true;
 tbar();refresh();
 </script></body></html>
