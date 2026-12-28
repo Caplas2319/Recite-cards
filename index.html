@@ -466,7 +466,7 @@ if(sf)btn('← 书架',()=>{sf=null;ss.clear();drawShelf()});
 btn('＋ 新建题库',()=>{const l=nl();if(sf)l.f=sf;R.libs.push(l);openLib(l.id,1)},'p');
 if(!sf)btn('＋ 新建文件夹',()=>{const n=prompt('文件夹名');if(n===null)return;R.folders.push({id:uid(),name:n.trim()||'未命名文件夹',wo:0});save();drawShelf()});
 btn('全选',()=>{if(!sf)R.folders.forEach(f=>ss.add(f.id));libsIn().forEach(l=>ss.add(l.id));drawShelf()});
-btn('取消',()=>{ss.clear();drawShelf()});btn('移动所选',moveWin);btn('删除所选',delSel);btn('导出所选',exportSel);btn('导入',importPick);
+btn('取消',()=>{ss.clear();drawShelf()});btn('移动所选',moveWin);btn('删除所选',delSel);btn('导出所选',exportSel);btn('导出MD',exportMD);btn('导入',importPick);
 B.append(bar);
 if(sf){const h=el('div','meta');h.textContent='📁 '+FD(sf).name;B.append(h)}
 const chk=id=>{const c=el('input');c.type='checkbox';c.checked=ss.has(id);c.onchange=()=>{c.checked?ss.add(id):ss.delete(id)};return c};
@@ -510,6 +510,16 @@ const b=[];if(fh)b.push(['立即保存',()=>{dirty=1;flush()},'p']);else if(pend
 b.push(['打开已有存档',openArc],['新建存档',newArc]);
 box('存档',fh?'当前：'+fh.name+(bad?'（上次保存失败）':'（自动保存中）'):'还没有连接存档文件',b)};
 /* 导出 / 导入 */
+function exportMD(){const fs=new Set(R.folders.filter(f=>ss.has(f.id)).map(f=>f.id)),L=R.libs.filter(l=>ss.has(l.id)||fs.has(l.f));
+if(!L.length){alert('先勾选要导出的题库或文件夹');return}
+const out=[];let list=false;
+const put=s=>{if(list)out.push('');out.push(s,'');list=false};
+L.forEach(l=>{put('# '+LN(l));let base=0;l.items.forEach(x=>{if(x.r==='s')return;
+const ls=txt(x.t).split('\n').map(v=>v.trim()).filter(Boolean);if(!ls.length)return;
+if(x.r==='c'||x.r==='q'||x.r==='n'){put((x.r==='c'?'## ':x.r==='q'?'### ':'# ')+ls.join(' '));base=x.r==='q'?x.d+1:0;return}
+const pad='  '.repeat(Math.max(0,x.d-base));out.push(pad+'- '+ls.join('  \n'+pad+'  '));list=true})});
+const name=(L.length===1?LN(L[0]):'题库'+L.length+'个').replace(/[\\/:*?"<>|]/g,'_'),a=el('a');
+a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/markdown;charset=utf-8'}));a.download=name+'.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);st('已导出 '+L.length+' 个题库为 Markdown')}
 function exportSel(){const F=R.folders.filter(f=>ss.has(f.id)),fs=new Set(F.map(f=>f.id)),L=R.libs.filter(l=>ss.has(l.id)||fs.has(l.f));
 if(!L.length&&!F.length){alert('先勾选要导出的题库或文件夹');return}
 const d={kind:'rc-export',folders:F,libs:L.map(l=>{const c={...l};if(!fs.has(c.f))delete c.f;return c})},imgs={};
