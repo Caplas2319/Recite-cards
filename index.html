@@ -101,8 +101,12 @@ button.p:active,button.p.hit{filter:brightness(.7)}
 .md .tw,.md pre{overflow-x:auto}.md table{border-collapse:collapse}.md td,.md th{border:1px solid var(--bd);padding:4px 8px}.md blockquote{border-left:3px solid var(--bd);padding-left:8px}
 .fu{border-left:3px solid var(--ac);padding-left:10px;margin:10px 0}.fq{font-weight:600}.qa textarea{min-height:60px}
 #loc[hidden]{display:none}#loc{align-items:center}#lq{flex:1;min-width:0;font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 8px}.row.hit>.bx{outline:3px solid var(--q)}
+.ti{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px;width:100%;box-sizing:border-box}.ti[hidden],.ddx[hidden]{display:none}.math{display:block;overflow-x:auto;margin:6px 0}
+.dd{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px}.ddb{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;width:min(420px,100%);max-height:70vh;display:flex;flex-direction:column;gap:6px}.ddl{overflow:auto;display:flex;flex-direction:column;gap:4px}.ddl button{text-align:left;flex:none}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 </head><body>
 <header>
 <button id="t3">书架</button><button id="t1" class="p">整理</button><button id="t2">刷题</button><span id="ttl"></span><span class="sp"></span>
@@ -114,7 +118,7 @@ button.p:active,button.p.hit{filter:brightness(.7)}
 <div class="bar"><input type="file" id="wf" accept=".docx"></div>
 <textarea id="ta" placeholder="粘贴提纲，每行一条。带缩进或 - 的会保留层级"></textarea>
 <div class="bar"><button id="fmt">让模型整理</button><button id="fundo" hidden>换回原文</button><select id="fapi" title="使用的 API"></select><select id="fref" title="参考题库"></select><button id="add" class="p">开始编辑</button></div>
-<details><summary class="meta">整理提示词</summary><textarea id="fpr"></textarea></details><div class="meta" id="fst"></div></details>
+<details><summary class="meta">整理提示词</summary><div class="bar"><select id="fps"></select><button id="fpa">＋ 新增</button><button id="fpd">删除</button></div><input id="fpn" class="ti" placeholder="预设名称"><textarea id="fpr"></textarea></details><div class="meta" id="fst"></div></details>
 <div class="stk" id="sk"><div class="bar" id="tb"></div><div id="ban" class="ban" hidden></div><div class="bar" id="loc" hidden><input id="lq" placeholder="搜索内容" enterkeyhint="search"><span class="meta" id="ln"></span><button id="lp">↑</button><button id="lx">↓</button><button id="lc">✕</button></div></div>
 <div class="meta tip" id="tip" title="点击换一句，长按看全部"></div>
 <div class="bar"><button id="plus0">＋ 开头加一行</button></div>
@@ -334,7 +338,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.repeat&&!e.ctrlKey&
 function mqUpd(){const x0=mq.x-scrollX,y0=mq.y-scrollY,l=Math.min(x0,mq.cx),t=Math.min(y0,mq.cy),r=Math.max(x0,mq.cx),b=Math.max(y0,mq.cy);
 Object.assign(mq.e.style,{left:l+'px',top:t+'px',width:r-l+'px',height:b-t+'px'});
 [...$('#list').children].forEach((w,k)=>{const q=w.getBoundingClientRect();setSel(k,mq.base.has(S.items[k].id)||(q.left<=r&&q.right>=l&&q.top<=b&&q.bottom>=t))})}
-document.addEventListener('mousedown',e=>{if(!mqm||e.button||$('#v1').hidden||e.target.closest('.pop,#sk,header,#ov,summary,textarea,input[type=file]'))return;
+document.addEventListener('mousedown',e=>{if(!mqm||e.button||$('#v1').hidden||e.target.closest('.pop,#sk,header,#ov,summary,textarea,select,button,input:not([type=checkbox]),.dd'))return;
 e.preventDefault();getSelection().removeAllRanges();const d=el('div','rb');document.body.append(d);
 mq={x:e.clientX+scrollX,y:e.clientY+scrollY,cx:e.clientX,cy:e.clientY,e:d,base:new Set(sel)};document.body.classList.add('dr');mqUpd();
 mq.t=setInterval(()=>{if(mq.cy<140)scrollBy(0,-10);else if(mq.cy>innerHeight-50)scrollBy(0,10);mqUpd()},40)});
@@ -364,16 +368,25 @@ const show=()=>{$('#rn').textContent=A.value?'找到 '+cnt()+' 处':''};A.oninpu
 const go=()=>{const a=A.value,b=B.value;if(!a)return;const n=cnt();if(!n){$('#rn').textContent='没有找到';return}
 mut(()=>scope().forEach(x=>{x.t=rep1(x.t,a,b)[0]}));$('#rn').textContent='已替换 '+n+' 处（可「撤销」）'};
 $('#rg').onclick=go;A.onkeydown=e=>{if(e.key==='Enter')B.focus()};B.onkeydown=e=>{if(e.key==='Enter')go()};P.hidden=false;A.focus()}
-const FMT='把用户给出的提纲整理成 Markdown，只输出整理结果。\n层级写法："# "是题库名，"## "是章节，"### "是题目；题目下的答案用"- "列表，每深一层缩进两个空格。\n原文文字逐字保留，序号可以去掉，层级按内容的从属关系判断。';
+const FMT='把用户给出的提纲整理成 Markdown，只输出整理结果。\n层级写法："# "是题库名，"## "是章节，"### "是题目；题目下的答案用"- "列表，每深一层缩进两个空格。\n原文文字逐字保留，序号可以去掉，层级按内容的从属关系判断。\n题目有多行时（如选择题），首行写在"### "后，其余题干和选项每行直接另起、不加列表符号，它们都属于题目。';
 let fsrc='';$('#fundo').onclick=()=>{$('#ta').value=fsrc;$('#fundo').hidden=true};
 function libMD(l){let base=0;return l.items.filter(x=>x.r!=='s'&&!blank(x.t||'')).map(x=>{const t=txt(x.t).trim(),h={n:'# ',c:'## ',q:'### '}[x.r];
-if(h){base=x.r==='q'?x.d+1:0;return h+t.replace(/\n/g,' ')}const p='  '.repeat(Math.max(0,x.d-base));return p+'- '+t.replace(/\n/g,'\n'+p+'  ')}).join('\n')}
+if(h){base=x.r==='q'?x.d+1:0;return h+(x.r==='q'?t:t.replace(/\n/g,' '))}const p='  '.repeat(Math.max(0,x.d-base));return p+'- '+t.replace(/\n/g,'\n'+p+'  ')}).join('\n')}
 function fmtOpts(){const A=$('#fapi'),F=$('#fref'),old=F.value;A.innerHTML='';F.innerHTML='';
 const add=(S_,v,n)=>{const o=el('option');o.value=v;o.textContent=n;S_.append(o)};
 AI.list.forEach(a=>add(A,a.id,a.name));if(!AI.list.length)add(A,'','未添加 API');if(AI.cur)A.value=AI.cur;
 add(F,'','不带参考');R.libs.forEach(l=>add(F,l.id,'参考：'+LN(l)));F.value=old;if(F.selectedIndex<0)F.value=''}
-$('#imp').addEventListener('toggle',()=>{if($('#imp').open){fmtOpts();$('#fpr').value=localStorage.getItem('rc-fmt')||FMT}});
-$('#fpr').oninput=e=>{try{localStorage.setItem('rc-fmt',e.target.value)}catch(x){}};
+let FP;try{FP=JSON.parse(localStorage.getItem('rc-fmts'))}catch(e){}
+if(!FP){FP={cur:'d',list:[]};const o=localStorage.getItem('rc-fmt');if(o&&o!==FMT){FP.list=[{id:'old',name:'我的提示词',text:o}];FP.cur='old'}}
+const fpCur=()=>FP.list.find(p=>p.id===FP.cur),fpSave=()=>{try{localStorage.setItem('rc-fmts',JSON.stringify(FP))}catch(e){}};
+function fpDraw(){const S_=$('#fps'),c=fpCur();S_.innerHTML='';[{id:'d',name:'默认'},...FP.list].forEach(p=>{const o=el('option');o.value=p.id;o.textContent='提示词：'+p.name;S_.append(o)});S_.value=c?c.id:'d';
+$('#fpr').value=c?c.text:FMT;$('#fpr').readOnly=!c;$('#fpn').hidden=$('#fpd').hidden=!c;$('#fpn').value=c?c.name:''}
+$('#imp').addEventListener('toggle',()=>{if($('#imp').open){fmtOpts();fpDraw()}});
+$('#fps').onchange=e=>{FP.cur=e.target.value;fpSave();fpDraw()};
+$('#fpa').onclick=()=>{const p={id:uid(),name:'预设'+(FP.list.length+1),text:$('#fpr').value};FP.list.push(p);FP.cur=p.id;fpSave();fpDraw()};
+$('#fpd').onclick=()=>{if(!confirm('删除这个提示词预设？'))return;FP.list=FP.list.filter(p=>p.id!==FP.cur);FP.cur='d';fpSave();fpDraw()};
+$('#fpr').oninput=e=>{const c=fpCur();if(c){c.text=e.target.value;fpSave()}};
+$('#fpn').onchange=e=>{const c=fpCur();if(c){c.name=e.target.value.trim()||c.name;fpSave();fpDraw()}};
 $('#fmt').onclick=async()=>{const a=AI.list.find(v=>v.id===$('#fapi').value),src=$('#ta').value.trim(),m=$('#fst'),bt=$('#fmt');
 if(!a||!a.url||!a.model||!a.key){m.textContent='先到刷题卡片点「询问」，添加并填全一组 API';return}if(!src){m.textContent='先粘贴提纲或导入 Word';return}
 const ref=R.libs.find(l=>l.id===$('#fref').value),sys=($('#fpr').value.trim()||FMT)+(ref?'\n\n下面是一份整理好的提纲，只用来参考层级划分方式；输出内容全部来自用户本次给出的提纲。\n<参考>\n'+libMD(ref)+'\n</参考>':'');
@@ -383,10 +396,10 @@ const out=String(an?(j.content||[]).map(c=>c.text||'').join(''):(j.choices&&j.ch
 fsrc=src;$('#fundo').hidden=false;$('#ta').value=out;const cut=j.stop_reason==='max_tokens'||j.choices&&j.choices[0].finish_reason==='length';
 m.textContent=cut?'⚠ 输出被截断，建议分章节整理':'整理好了：在上面微调，再点「开始编辑」'}
 catch(e){m.textContent=e.name==='AbortError'?'超时，建议分章节整理':'失败：'+e.message}finally{clearTimeout(tm);clearInterval(iv);m.textContent+='（用时 '+Math.round((Date.now()-t0)/1000)+' 秒）';bt.disabled=false}};
-function addMD(ls){let last=null;ls.forEach(l=>{const h=l.match(/^(#{1,3})\s+(.*)/),li=l.match(/^([\t ]*)[-*•]\s+(.*)/);
-if(h){const r=['n','c','q'][h[1].length-1];last=null;S.items.push({id:uid(),t:esc(h[2].trim()),d:r==='q'?1:0,r})}
+function addMD(ls){let last=null,qi=null;ls.forEach(l=>{const h=l.match(/^(#{1,3})\s+(.*)/),li=l.match(/^([\t ]*)[-*•]\s+(.*)/);
+if(h){const r=['n','c','q'][h[1].length-1];last=null;const it={id:uid(),t:esc(h[2].trim()),d:r==='q'?1:0,r};qi=r==='q'?it:null;S.items.push(it)}
 else if(li){last={id:uid(),t:esc(li[2].trim()),d:2+Math.floor(li[1].replace(/\t/g,'  ').length/2),r:'a'};S.items.push(last)}
-else if(last)last.t+='\n'+esc(l.trim());else S.items.push({id:uid(),t:esc(l.trim()),d:0,r:''})})}
+else if(last||qi)(last||qi).t+='\n'+esc(l.trim());else S.items.push({id:uid(),t:esc(l.trim()),d:0,r:''})})}
 $('#add').onclick=()=>{const ls=$('#ta').value.split(/\r?\n/).filter(l=>l.trim());if(!ls.length)return;
 if(ls.some(l=>/^###\s/.test(l))){mut(()=>addMD(ls));$('#ta').value='';$('#imp').open=false;return}
 const wd=[],lv=w=>{while(wd.length&&wd[wd.length-1]>w)wd.pop();if(!wd.length||wd[wd.length-1]<w)wd.push(w);return wd.length-1};
@@ -565,7 +578,7 @@ const out=[];let list=false;
 const put=s=>{if(list)out.push('');out.push(s,'');list=false};
 L.forEach(l=>{put('# '+LN(l));let base=0;l.items.forEach(x=>{if(x.r==='s')return;
 const ls=txt(x.t).split('\n').map(v=>v.trim()).filter(Boolean);if(!ls.length)return;
-if(x.r==='c'||x.r==='q'||x.r==='n'){put((x.r==='c'?'## ':x.r==='q'?'### ':'# ')+ls.join(' '));base=x.r==='q'?x.d+1:0;return}
+if(x.r==='c'||x.r==='q'||x.r==='n'){put((x.r==='c'?'## ':x.r==='q'?'### ':'# ')+ls.join(x.r==='q'?'\n':' '));base=x.r==='q'?x.d+1:0;return}
 const pad='  '.repeat(Math.max(0,x.d-base));out.push(pad+'- '+ls.join('  \n'+pad+'  '));list=true})});
 const name=(L.length===1?LN(L[0]):'题库'+L.length+'个').replace(/[\\/:*?"<>|]/g,'_'),a=el('a');
 a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/markdown;charset=utf-8'}));a.download=name+'.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);st('已导出 '+L.length+' 个题库为 Markdown')}
@@ -645,7 +658,10 @@ function askGo(){const bad=aiBad(aiCur());if(bad){$('#ae').textContent=bad;retur
 const id=AQ.id,q=AQ.q.trim()||'讲解这道题',u=AQ.card+'\n\n【问题】\n'+(AQ.q.trim()||'（没有提问，请讲解这道题）');
 if(aiq[id]&&!aiq[id].err){$('#ae').textContent='这道题还有一个回答在生成中';return}
 awClose();send(id,id,q,[{role:'user',content:u}],out=>{const e={id:uid(),q,u,a:out,f:[],ts:Date.now()};(R.qa[id]=R.qa[id]||[]).push(e);opened.add(e.id)})}
-function mdHtml(src){const inl=t=>esc(t).split(/(`[^`]+`)/).map((p,i)=>i%2?'<code>'+p.slice(1,-1)+'</code>':p.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*\s][^*]*)\*/g,'<i>$1</i>').replace(/&#60;br\s*\/?&#62;/g,'<br>')).join('');
+function mdHtml(src){const M=[];src=String(src).replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g,(all,a,b,c)=>{const t=(a||b||c).trim();let h=esc(all);
+if(window.katex)try{h=katex.renderToString(t,{displayMode:c===undefined,throwOnError:false,strict:false})}catch(e){}M.push(c===undefined?'<span class="math">'+h+'</span>':h);return '\u0001'+(M.length-1)+'\u0001'});
+return mdRaw(src).replace(/\u0001(\d+)\u0001/g,(m,i)=>M[i])}
+function mdRaw(src){const inl=t=>esc(t).split(/(`[^`]+`)/).map((p,i)=>i%2?'<code>'+p.slice(1,-1)+'</code>':p.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*\s][^*]*)\*/g,'<i>$1</i>').replace(/&#60;br\s*\/?&#62;/g,'<br>')).join('');
 const L=String(src).split('\n'),cells=l=>l.trim().replace(/^\||\|$/g,'').split('|'),st_=[];let h='',code=false;
 const close=(n=-1)=>{while(st_.length&&st_[st_.length-1].w>n)h+='</li></'+st_.pop().t+'>'};
 for(let i=0;i<L.length;i++){const l=L[i];let m;
@@ -674,9 +690,9 @@ if(fk){const n=B.querySelector('[data-fk="'+fk+'"]');if(n){n.focus({preventScrol
 function apiList(){if(aab)return;awShow('<div class="bar"><b>API 设置</b></div><div id="al"></div><div class="bar"><button id="aad">＋ 新增</button><span class="sp"></span><button id="adn">完成</button></div><div class="meta">点名称选用。密钥只保存在本机浏览器里，不进存档和导出文件。</div>');
 AI.list.forEach(a=>{const r=el('div','bar'),b=el('button',a.id===AI.cur?'p':''),c=el('button');b.textContent=a.name+(a.model?' · '+a.model:'');b.onclick=()=>{AI.cur=a.id;lss('rc-api',AI);askMain()};c.textContent='编辑';c.onclick=()=>apiEdit(a);r.append(b,c);$('#al').append(r)});
 on('aad',()=>apiEdit({id:uid(),name:'',fmt:'openai',url:'',key:'',model:''}));on('adn',askMain)}
-function apiEdit(a){awShow('<div class="bar"><b>编辑 API</b></div><label>名称<input id="en"></label><label>格式<select id="ef"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option></select></label><label>接口地址<input id="eu" autocapitalize="off"></label><label>密钥<input id="ek" type="password" autocomplete="off"></label><label>模型<input id="em" list="eml" autocapitalize="off"></label><datalist id="eml"></datalist><div class="bar"><button id="eg">拉取模型</button><span class="meta" id="es"></span></div><div class="bar"><button id="ed">删除</button><span class="sp"></span><button id="ec">取消</button><button id="ev" class="p">保存</button></div>');
+function apiEdit(a){awShow('<div class="bar"><b>编辑 API</b></div><label>名称<input id="en"></label><label>格式<select id="ef"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option></select></label><label>接口地址<input id="eu" autocapitalize="off"></label><label>密钥<input id="ek" type="password" autocomplete="off"></label><label>模型<input id="em" autocapitalize="off"></label><div class="bar"><button id="eml" hidden>选择模型 ▾</button><button id="eg">拉取模型</button><span class="meta" id="es"></span></div><div class="bar"><button id="ed">删除</button><span class="sp"></span><button id="ec">取消</button><button id="ev" class="p">保存</button></div>');
 const F={name:'en',fmt:'ef',url:'eu',key:'ek',model:'em'},get=()=>{const o={id:a.id};for(const k in F)o[k]=$('#'+F[k]).value.trim();return o};for(const k in F)$('#'+F[k]).value=a[k]||'';
-on('eg',async()=>{const o=get(),es=$('#es'),b=aiBase(o.url);es.textContent='拉取中…';try{const j=await aiFetch(o.fmt==='anthropic'?v1(b)+'/models?limit=1000':b+'/models',{headers:aiHead(o)}),L=(j.data||[]).map(m=>m.id);$('#eml').innerHTML='';L.forEach(m=>{const p=el('option');p.value=m;$('#eml').append(p)});es.textContent=L.length+' 个模型，清空模型框即可选择'}catch(e){es.textContent='拉取失败：'+e.message}});
+on('eg',async()=>{const o=get(),es=$('#es'),b=aiBase(o.url);es.textContent='拉取中…';try{const j=await aiFetch(o.fmt==='anthropic'?v1(b)+'/models?limit=1000':b+'/models',{headers:aiHead(o)}),L=(j.data||[]).map(m=>m.id);const eb=$('#eml'),open=()=>pick(L.map(m=>[m,m]),$('#em').value,v=>{$('#em').value=v;$('#em').dispatchEvent(new Event('input',{bubbles:true}))});eb.hidden=!L.length;eb.onclick=e=>{e.preventDefault();open()};es.textContent=L.length+' 个模型';if(L.length)open()}catch(e){es.textContent='拉取失败：'+e.message}});
 on('ev',()=>{const o=get();o.name=o.name||'未命名';const i=AI.list.findIndex(x=>x.id===o.id);i<0?AI.list.push(o):AI.list[i]=o;AI.cur=o.id;lss('rc-api',AI);askMain()});
 on('ed',()=>{if(!confirm('删除这组 API？'))return;AI.list=AI.list.filter(x=>x.id!==a.id);lss('rc-api',AI);apiList()});on('ec',apiList)}
 function prEdit(){if(aab)return;const p=prCur(),d=p.id==='d';awShow('<div class="bar"><b>提示词</b></div><label>当前预设<select id="ps"></select></label><label id="pnl">名称<input id="pn"></label><label>内容<textarea id="pt" style="min-height:180px"></textarea></label><div class="bar"><button id="pa">＋ 新增</button><button id="pd"></button><span class="sp"></span><button id="pk" class="p">完成</button></div>');
@@ -722,4 +738,15 @@ $('#lq').oninput=()=>{li=-1;locGo(0)};
 $('#lq').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();locGo(e.shiftKey?-1:1)}else if(e.key==='Escape')locClose()};
 $('#lx').onclick=()=>locGo(1);$('#lp').onclick=()=>locGo(-1);$('#lc').onclick=locClose;
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&!$('#v1').hidden&&$('#aw').hidden){e.preventDefault();locOpen()}},true);
+/* 自绘下拉 */
+function pick(opts,cur,done){const m=el('div','dd'),box=el('div','ddb'),q=el('input','ti'),L=el('div','ddl');q.placeholder='搜索';
+['pointerdown','mousedown','click','keydown'].forEach(n=>m.addEventListener(n,e=>e.stopPropagation()));
+const draw=()=>{L.innerHTML='';opts.filter(o=>o[1].toLowerCase().includes(q.value.toLowerCase())).forEach(([v,t])=>{const b=el('button',v===cur?'p':'');b.type='button';b.textContent=t;b.onclick=()=>{m.remove();done(v)};L.append(b)})};
+q.oninput=draw;m.onclick=e=>{if(e.target===m)m.remove()};q.onkeydown=e=>{if(e.key==='Escape')m.remove()};if(opts.length>8)box.append(q);box.append(L);m.append(box);document.body.append(m);draw()}
+function dd(sel){if(sel._dd)return;const b=el('button','ddx');b.type='button';sel._dd=b;sel.style.display='none';sel.after(b);
+const sync=()=>{const o=sel.options[sel.selectedIndex];const t=(o?o.textContent:'请选择')+' ▾';if(b.textContent!==t)b.textContent=t;b.hidden=sel.hidden;b.title=sel.title};
+['value','selectedIndex'].forEach(k=>{const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,k);Object.defineProperty(sel,k,{get(){return d.get.call(this)},set(v){d.set.call(this,v);sync()}})});
+new MutationObserver(sync).observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+b.onclick=e=>{e.preventDefault();e.stopPropagation();pick([...sel.options].map(o=>[o.value,o.textContent]),sel.value,v=>{sel.value=v;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))})};sync()}
+const ddAll=()=>document.querySelectorAll('select').forEach(dd);ddAll();new MutationObserver(ddAll).observe(document.body,{childList:true,subtree:true});
 </script></body></html>
