@@ -226,14 +226,38 @@ nr:()=>{if(hasSel()){const bx=lastBox,x=bx._x,r=lastR,d=el('div');d.append(r.clo
 r.deleteContents();x.t=get(bx);const n={id:uid(),t,d:x.d,r:''};want=n.id;S.items.splice(S.items.indexOf(x)+1,0,n);sel.clear();lastR=null;return}
 const a=tg(),x=a[a.length-1],n={id:uid(),t:'',d:x?x.d:0,r:''};want=n.id;S.items.splice(x?S.items.indexOf(x)+1:S.items.length,0,n);sel.clear()},
 del:()=>{const s=new Set(tg().map(x=>x.id));S.items=S.items.filter(x=>!s.has(x.id));sel.clear()}};
+/* 补题号 / 录答案 */
+function fillNum(){if(!S.items.some(x=>x.r==='q')){alert('还没有标为「题目」的框');return}
+if(!confirm('给本题库的题目重新编号（每章从 1 开始，原有题号会被替换）？可以「撤销」。'))return;
+mut(()=>{let n=0;S.items.forEach(x=>{if(/^[cns]$/.test(x.r))n=0;else if(x.r==='q'){const l=lns(x.t,1);l[0]=(++n)+'. '+strip(l[0]);x.t=l.join('\n')}})});st('已补题号')}
+function parseAns(src){const o=[],bad=[];let ch='';src.split(/\r?\n/).forEach(raw=>{let l=raw.normalize('NFKC').trim();if(!l)return;
+if(l[0]==='#'||/^第.{1,4}[章节]/.test(l)){ch=l.replace(/^#+/,'').trim();return}
+const rest=l.replace(/(\d+)(?:\s*[-~—–]\s*(\d+))?\s*[.、:)]?\s*([A-Ha-h](?:[A-Ha-h \t]*[A-Ha-h])?)/g,(m,a,b,v)=>{v=v.replace(/\s/g,'').toUpperCase();a=+a;
+if(b===undefined)o.push({ch,n:a,v});else if(v.length===+b-a+1)[...v].forEach((c,i)=>o.push({ch,n:a+i,v:c}));else bad.push(a+'-'+b+' 应有 '+(+b-a+1)+' 个字母，实际 '+v.length+' 个');return''});
+if(rest.replace(/[\s,;。、.]/g,''))bad.push('看不懂：'+raw.trim())});return{o,bad}}
+function planAns(src){const{o,bad}=parseAns(src),Q=[];let ch='';
+S.items.forEach((x,i)=>{if(x.r==='c')ch=plain(x.t);else if(/^[ns]$/.test(x.r))ch='';else if(x.r==='q'){const m=plain(x.t).normalize('NFKC').match(/^\s*\(?(\d{1,3})\s*[.、)]/);let has=false;
+for(let j=i+1;j<S.items.length&&!/^[cqns]$/.test(S.items[j].r);j++)if(S.items[j].r==='a')has=true;Q.push({x,ch,n:m?+m[1]:0,has})}});
+const key=t=>t.normalize('NFKC').replace(/\s/g,''),add=[],miss=[],used=new Set();let skip=0;
+o.forEach(a=>{const k=key(a.ch),c=Q.filter(q=>q.n===a.n&&(!k||key(q.ch).includes(k))),tag=(a.ch?a.ch+' ':'')+'第'+a.n+'题';
+if(c.length!==1){miss.push(tag+(c.length?'（匹配到多题）':'（没找到）'));return}
+const q=c[0];if(q.has||used.has(q.x.id))skip++;else{used.add(q.x.id);add.push({q:q.x,v:a.v})}});
+return{add,skip,info:['可写入 '+add.length+' 题'+(skip?'，跳过已有答案 '+skip+' 题':''),...bad,...miss]}}
+let ansTxt='';
+function ansWin(){const P=$('#rp');if(!P.hidden&&$('#an')){closeP();return}closeP();
+P.innerHTML='<div class="ph"><b>录答案</b><span class="sp"></span><button id="ax" title="关闭">✕</button></div><div class="cb2"><textarea id="an" rows="8" style="width:100%;box-sizing:border-box;font:inherit" placeholder="# 第一章&#10;1-5 ABCDA&#10;11 ABD"></textarea><div class="meta" id="am" style="max-height:30vh;overflow:auto;white-space:pre-line"></div><div class="bar"><button id="ap">预览</button><button id="ag" class="p" disabled>写入</button></div></div>';
+const A=$('#an'),M=$('#am'),G=$('#ag');A.value=ansTxt;A.oninput=()=>{ansTxt=A.value;G.disabled=true;M.textContent=''};$('#ax').onclick=closeP;
+$('#ap').onclick=()=>{const p=planAns(A.value);M.textContent=p.info.join('\n');G.disabled=!p.add.length};
+G.onclick=()=>{const p=planAns(A.value);mut(()=>p.add.forEach(({q,v})=>S.items.splice(S.items.indexOf(q)+1,0,{id:uid(),t:v,d:q.d+1,r:'a'})));G.disabled=true;M.textContent='已写入 '+p.add.length+' 题（可「撤销」）'};
+P.hidden=false;A.focus()}
 /* toolbar */
-const BN={all:'全选',none:'取消',inv:'反选',find:'搜选',loc:'定位',out:'←',inn:'→',ch:'章节',q:'题目',a:'答案',num:'去序号',split:'分点',merge:'合并',name:'库',cut:'切分',pen:'涂色',nr:'新框',img:'图片',rep:'替换',mqs:'框选',del:'删除',undo:'撤销'};
-const order=()=>{const k=Object.keys(BN),o=(S.cfg.ord||[]).filter(x=>k.includes(x));k.forEach(x=>{if(o.includes(x))return;const y={inv:'none',find:'inv',loc:'find'}[x];y&&o.includes(y)?o.splice(o.indexOf(y)+1,0,x):o.push(x)});return o};
+const BN={all:'全选',none:'取消',inv:'反选',find:'搜选',loc:'定位',out:'←',inn:'→',ch:'章节',q:'题目',a:'答案',num:'去序号',ans:'录答案',fill:'补题号',split:'分点',merge:'合并',name:'库',cut:'切分',pen:'涂色',nr:'新框',img:'图片',rep:'替换',mqs:'框选',del:'删除',undo:'撤销'};
+const order=()=>{const k=Object.keys(BN),o=(S.cfg.ord||[]).filter(x=>k.includes(x));k.forEach(x=>{if(o.includes(x))return;const y={inv:'none',find:'inv',loc:'find',ans:'num',fill:'ans'}[x];y&&o.includes(y)?o.splice(o.indexOf(y)+1,0,x):o.push(x)});return o};
 function tbar(){const T=$('#tb');T.innerHTML='';
 order().forEach(k=>{if((S.cfg.hide||[]).includes(k))return;const b=el('button');b.dataset.a=k;b.textContent=BN[k];if(k==='pen'&&cp!=null){const p=PL[cp];b.style.borderBottom='4px solid '+(p[0]==='x'?'var(--mut)':p[1])}if(k===lm){b.className='p';b.textContent+=' ●'}if((k==='mqs'&&mqm)||(k==='pen'&&cp!=null))b.className='p';T.append(b)});
 const c=el('button');c.dataset.a='cus';c.textContent='自定义';T.append(c)}
 $('#sk').onmousedown=e=>{if(e.target.tagName!=='INPUT')e.preventDefault()};
-$('#tb').onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(!/^(pen|cus|rep|find)$/.test(a))closeP();
+$('#tb').onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(!/^(pen|cus|rep|find|ans)$/.test(a))closeP();
 if(a==='all'){S.items.forEach(x=>sel.add(x.id));draw()}
 else if(a==='none'){sel.clear();draw()}
 else if(a==='inv'){S.items.forEach(x=>sel.has(x.id)?sel.delete(x.id):sel.add(x.id));draw()}
@@ -243,6 +267,8 @@ else if(a==='undo'){if(hist.length){const h=JSON.parse(hist.pop());S.items=h[0];
 else if(a==='pen')pen();
 else if(a==='img')imgPick();
 else if(a==='rep')repWin();
+else if(a==='ans')ansWin();
+else if(a==='fill')fillNum();
 else if(a==='mqs')mqMode();
 else if(a==='cus')cus(e.target);
 else if(/^(ch|q|a)$/.test(a)&&!sel.size){lm=lm===a?null:a;tbar()}
@@ -368,7 +394,7 @@ const show=()=>{$('#rn').textContent=A.value?'找到 '+cnt()+' 处':''};A.oninpu
 const go=()=>{const a=A.value,b=B.value;if(!a)return;const n=cnt();if(!n){$('#rn').textContent='没有找到';return}
 mut(()=>scope().forEach(x=>{x.t=rep1(x.t,a,b)[0]}));$('#rn').textContent='已替换 '+n+' 处（可「撤销」）'};
 $('#rg').onclick=go;A.onkeydown=e=>{if(e.key==='Enter')B.focus()};B.onkeydown=e=>{if(e.key==='Enter')go()};P.hidden=false;A.focus()}
-const FMT='把用户给出的提纲整理成 Markdown，只输出整理结果。\n层级写法："# "是题库名，"## "是章节，"### "是题目；题目下的答案用"- "列表，每深一层缩进两个空格。\n原文文字逐字保留，序号可以去掉，层级按内容的从属关系判断。\n题目有多行时（如选择题），首行写在"### "后，其余题干和选项每行直接另起、不加列表符号，它们都属于题目。';
+const FMT='把用户给出的提纲整理成 Markdown，只输出整理结果。\n层级写法："# "是题库名，"## "是章节，"### "是题目；题目下的答案用"- "列表，每深一层缩进两个空格。\n原文文字逐字保留。题目（"### "行）开头的题号必须原样保留；答案分点的序号可以去掉，层级按内容的从属关系判断。\n题目有多行时（如选择题），首行写在"### "后，其余题干和选项每行直接另起、不加列表符号，它们都属于题目。';
 let fsrc='';$('#fundo').onclick=()=>{$('#ta').value=fsrc;$('#fundo').hidden=true};
 function libMD(l){let base=0;return l.items.filter(x=>x.r!=='s'&&!blank(x.t||'')).map(x=>{const t=txt(x.t).trim(),h={n:'# ',c:'## ',q:'### '}[x.r];
 if(h){base=x.r==='q'?x.d+1:0;return h+(x.r==='q'?t:t.replace(/\n/g,' '))}const p='  '.repeat(Math.max(0,x.d-base));return p+'- '+t.replace(/\n/g,'\n'+p+'  ')}).join('\n')}
