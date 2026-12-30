@@ -231,15 +231,17 @@ function fillNum(){if(!S.items.some(x=>x.r==='q')){alert('还没有标为「题�
 if(!confirm('给本题库的题目重新编号（每章从 1 开始，原有题号会被替换）？可以「撤销」。'))return;
 mut(()=>{let n=0;S.items.forEach(x=>{if(/^[cns]$/.test(x.r))n=0;else if(x.r==='q'){const l=lns(x.t,1);l[0]=(++n)+'. '+strip(l[0]);x.t=l.join('\n')}})});st('已补题号')}
 function parseAns(src){const o=[],bad=[];let ch='';src.split(/\r?\n/).forEach(raw=>{let l=raw.normalize('NFKC').trim();if(!l)return;
-if(l[0]==='#'||/^第.{1,4}[章节]/.test(l)){ch=l.replace(/^#+/,'').trim();return}
+if(l[0]==='#'){ch=l.replace(/^#+/,'').trim();return}
+if(!/\d\s*[.、:)]?\s*[A-Ha-h]/.test(l)){ch=l;return}
 const rest=l.replace(/(\d+)(?:\s*[-~—–]\s*(\d+))?\s*[.、:)]?\s*([A-Ha-h](?:[A-Ha-h \t]*[A-Ha-h])?)/g,(m,a,b,v)=>{v=v.replace(/\s/g,'').toUpperCase();a=+a;
 if(b===undefined)o.push({ch,n:a,v});else if(v.length===+b-a+1)[...v].forEach((c,i)=>o.push({ch,n:a+i,v:c}));else bad.push(a+'-'+b+' 应有 '+(+b-a+1)+' 个字母，实际 '+v.length+' 个');return''});
 if(rest.replace(/[\s,;。、.]/g,''))bad.push('看不懂：'+raw.trim())});return{o,bad}}
 function planAns(src){const{o,bad}=parseAns(src),Q=[];let ch='';
 S.items.forEach((x,i)=>{if(x.r==='c')ch=plain(x.t);else if(/^[ns]$/.test(x.r))ch='';else if(x.r==='q'){const m=plain(x.t).normalize('NFKC').match(/^\s*\(?(\d{1,3})\s*[.、)]/);let has=false;
 for(let j=i+1;j<S.items.length&&!/^[cqns]$/.test(S.items[j].r);j++)if(S.items[j].r==='a')has=true;Q.push({x,ch,n:m?+m[1]:0,has})}});
-const key=t=>t.normalize('NFKC').replace(/\s/g,''),add=[],miss=[],used=new Set();let skip=0;
-o.forEach(a=>{const k=key(a.ch),c=Q.filter(q=>q.n===a.n&&(!k||key(q.ch).includes(k))),tag=(a.ch?a.ch+' ':'')+'第'+a.n+'题';
+const key=t=>t.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,''),add=[],miss=[],used=new Set();let skip=0;
+o.forEach(a=>{const k=key(a.ch),ex=Q.some(q=>key(q.ch)===k),c=Q.filter(q=>q.n===a.n&&(!k||(ex?key(q.ch)===k:key(q.ch).includes(k)))),tag=(a.ch?a.ch+' ':'')+'第'+a.n+'题';
+if(k&&!Q.some(q=>key(q.ch).includes(k))){const e='章节没找到：'+a.ch;if(!miss.includes(e))miss.push(e);return}
 if(c.length!==1){miss.push(tag+(c.length?'（匹配到多题）':'（没找到）'));return}
 const q=c[0];if(q.has||used.has(q.x.id))skip++;else{used.add(q.x.id);add.push({q:q.x,v:a.v})}});
 return{add,skip,info:['可写入 '+add.length+' 题'+(skip?'，跳过已有答案 '+skip+' 题':''),...bad,...miss]}}
@@ -465,19 +467,21 @@ function draw2(){const Ls=sLibs(),multi=isFm(),all=qs(Ls),m=new Map();scopeOpts(
 all.forEach(q=>{const k=q.L.id+'\u0001'+q.ch,e=m.get(k)||{L:q.L,ch:q.ch,n:0};e.n++;m.set(k,e)});
 const C=$('#chips');C.innerHTML='';
 const es=[...m.values()],cnt=()=>es.filter(e=>!e.L.cfg.off.includes(e.ch)).length;
-const hd=el('button','chh'),hdt=()=>hd.textContent=(chOpen?'▾ ':'▸ ')+'章节（已选 '+cnt()+' / '+es.length+'）';hdt();
+const hd=el('button','chh'),hdt=()=>hd.textContent=(chOpen?'▾ ':'▸ ')+'章节（已选 '+cnt()+' / '+es.length+'）'+(R.fav?' ＋✨':'');hdt();
 const lst=el('div'),bt=el('div','bar');lst.hidden=bt.hidden=!chOpen;
 hd.onclick=()=>{chOpen=!chOpen;hdt();lst.hidden=bt.hidden=!chOpen};
 es.forEach(e=>{const off=e.L.cfg.off,r=el('div','chr'),ck=el('span','ck'),nm=el('span');nm.textContent=(multi?LN(e.L)+' · ':'')+e.ch+'（'+e.n+'）';
 const pn=()=>{const on=!off.includes(e.ch);r.classList.toggle('on',on);ck.textContent=on?'√':''};pn();
 r.onclick=()=>{const j=off.indexOf(e.ch);j<0?off.push(e.ch):off.splice(j,1);save();pn();hdt()};r.append(ck,nm);lst.append(r)});
+{const r=el('div','chr'),ck=el('span','ck'),nm=el('span');nm.textContent='✨（'+all.filter(q=>q.x.fv).length+'）';
+const pn=()=>{r.classList.toggle('on',!!R.fav);ck.textContent=R.fav?'√':''};pn();r.onclick=()=>{R.fav=R.fav?0:1;save();pn();hdt()};r.append(ck,nm);lst.append(r)}
 const bb=(n,f,c)=>{const b=el('button',c||'');b.textContent=n;b.onclick=f;bt.append(b)};
 bb('全选',()=>{es.forEach(e=>{const o=e.L.cfg.off,i=o.indexOf(e.ch);if(i>=0)o.splice(i,1)});save();draw2()});
-bb('全不选',()=>{es.forEach(e=>{const o=e.L.cfg.off;if(!o.includes(e.ch))o.push(e.ch)});save();draw2()});
-bb('筛选',()=>{if(!cnt()){alert('先勾选要刷的章节');return}deck=null;draw2()},'p');
+bb('全不选',()=>{es.forEach(e=>{const o=e.L.cfg.off;if(!o.includes(e.ch))o.push(e.ch)});R.fav=0;save();draw2()});
+bb('筛选',()=>{if(!cnt()&&!R.fav){alert('先勾选要刷的章节');return}deck=null;draw2()},'p');
 C.append(hd,lst,bt);
 $('#wo').checked=WO();
-if(!deck){deck=all.filter(q=>!q.L.cfg.off.includes(q.ch)&&(!WO()||q.x.w)).map(q=>q.x.id);if(!R.seq)deck=shuf(deck);pos=0}
+if(!deck){deck=all.filter(q=>inPick(q)).map(q=>q.x.id);if(!R.seq)deck=shuf(deck);pos=0}
 if(jump){const j=deck.indexOf(jump);if(j>=0)pos=j;else{const e=deck.length;deck.splice(e?pos+1:0,0,jump);pos=e?pos+1:0}hlId=jump;jump=null}
 const B=$('#card');B.innerHTML='';
 if(!deck.length){B.innerHTML='<p class="meta">'+(WO()?'范围内没有错题。':'范围内没有题目：到「整理」里把行设为题目。')+'</p>';return}
@@ -491,13 +495,14 @@ if(hlId===x.id&&hlQ){if(hlEx){let z;while(z=h.querySelector('.mask'))z.open()}ma
 const bar=el('div','bar qbar');
 const acts={prev:['前翻',()=>{hlId=null;pos=(pos+deck.length-1)%deck.length;draw2()}],nxt:['后翻',next],
 rnd:['随机',()=>order2(1)],seq:['顺序',()=>order2(0)],
-no:['没记住',()=>{x.w=1;save();next()}],yes:['记住',()=>{delete x.w;save();next()}],
+fav:['✨',()=>{x.fv?delete x.fv:x.fv=1;save();draw2()}],
+no:['✘',()=>{x.w=1;save();next()}],yes:['✔',()=>{delete x.w;save();next()}],
 open:['全部展开',()=>{let m;while(m=h.querySelector('.mask'))m.open();if(hlId===x.id&&hlQ)mark(h,hlQ)}],ov:['概览',ov],
 cut:['斩题',()=>{if(!confirm('删除这道题及其答案？'))return;const L=q.L,del=()=>{let c=1;while(L.items[q.i+c]&&L.items[q.i+c].d>x.d&&!isR(L.items[q.i+c]))c++;L.items.splice(q.i,c)};if(L===S)snap();del();save();deck.splice(pos,1);hlId=null;if(pos>=deck.length)deck=null;draw2()}],
 ask:['询问',()=>askOpen(q,k)],zo:['－',()=>zoom(-1)],zi:['＋',()=>zoom(1)]};
 const cf=R.qbar=R.qbar||{hide:[],ord:[]},keys=Object.keys(acts),ord=[...cf.ord.filter(n=>keys.includes(n)),...keys.filter(n=>!cf.ord.includes(n))];
 const mk2=(n,f,c)=>{const e=el('button',c||'');e.textContent=n;e.onclick=f;return e};
-ord.forEach(n=>{if(!cf.hide.includes(n))bar.append(mk2(acts[n][0],acts[n][1],(n==='rnd'&&!R.seq)||(n==='seq'&&R.seq)?'p':''))});
+ord.forEach(n=>{if(!cf.hide.includes(n))bar.append(mk2(acts[n][0],acts[n][1],(n==='fav'&&x.fv)||(n==='rnd'&&!R.seq)||(n==='seq'&&R.seq)?'p':''))});
 bar.append(mk2('自定义',()=>{qcus=!qcus;draw2()}));
 if(qcus){const P=el('div');P.style.width='100%';P.style.maxHeight='40vh';P.style.overflow='auto';
 ord.forEach((n,i)=>{const r=el('div','cr'),c=el('input'),t=el('span');c.type='checkbox';c.checked=!cf.hide.includes(n);t.textContent=acts[n][0];t.style.flex=1;
@@ -505,7 +510,8 @@ c.onchange=()=>{cf.hide=c.checked?cf.hide.filter(v=>v!==n):[...cf.hide,n];save()
 r.append(c,t,mk2('↑',()=>{if(!i)return;const o=[...ord];o.splice(i-1,0,o.splice(i,1)[0]);cf.ord=o;save();draw2()}));P.append(r)});bar.append(P)}
 B.append(bar);const Q=el('div');Q.id='qal';Q.dataset.id=x.id;Q.card=cardText(q,k);B.append(Q);qaDraw()}
 let qcus=false;
-function order2(rand){const all=qs(sLibs()).filter(q=>!q.L.cfg.off.includes(q.ch)&&(!WO()||q.x.w)).map(q=>q.x.id),cur=deck[pos];R.seq=rand?0:1;
+const inPick=q=>(!q.L.cfg.off.includes(q.ch)||(R.fav&&q.x.fv))&&(!WO()||q.x.w);
+function order2(rand){const all=qs(sLibs()).filter(q=>inPick(q)).map(q=>q.x.id),cur=deck[pos];R.seq=rand?0:1;
 if(rand){deck=[cur,...shuf(all.filter(i=>i!==cur))];pos=0}else{deck=all;pos=Math.max(0,all.indexOf(cur))}save();draw2()}
 function next(){hlId=null;pos++;if(pos>=deck.length)deck=null;draw2()}
 function ov(){const C=$('#ovc');C.innerHTML='<button id="cl">关闭</button>';const Ls=sLibs();
