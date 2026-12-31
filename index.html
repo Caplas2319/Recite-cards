@@ -103,6 +103,7 @@ button.p:active,button.p.hit{filter:brightness(.7)}
 #loc[hidden]{display:none}#loc{align-items:center}#lq{flex:1;min-width:0;font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 8px}.row.hit>.bx{outline:3px solid var(--q)}
 .ti{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px;width:100%;box-sizing:border-box}.ti[hidden],.ddx[hidden]{display:none}.math{display:block;overflow-x:auto;margin:6px 0}
 .dd{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px}.ddb{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;width:min(420px,100%);max-height:70vh;display:flex;flex-direction:column;gap:6px}.ddl{overflow:auto;display:flex;flex-direction:column;gap:4px}.ddl button{text-align:left;flex:none}
+.pt{user-select:text;-webkit-user-select:text}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
@@ -304,22 +305,23 @@ function allHas(r,prop,want,bx){const ca=r.commonAncestorContainer,ns=[];if(ca.n
 let any=false;for(const t of ns){if(!r.intersectsNode(t))continue;const a=t===r.startContainer?r.startOffset:0,b=t===r.endContainer?r.endOffset:t.data.length;
 if(!t.data.slice(a,b).trim())continue;any=true;if(eff(t.parentElement,prop,bx)!==want)return false}return any}
 function pen(){$('#pal [data-i=off]').hidden=cp==null;popup($('#pal'),$('#tb [data-a=pen]'))}
-function paint(i){const p=PL[i],bx=lastBox,r=lastR;snap();bx.focus();const s=getSelection();s.removeAllRanges();s.addRange(r);
+function paint(i){const p=PL[i],bx=lastBox,r=lastR,st2=bx._save;if(st2){bx.contentEditable='true';bx.setAttribute('inputmode','none')}else snap();bx.focus();const s=getSelection();s.removeAllRanges();s.addRange(r);
 document.execCommand('styleWithCSS',false,true);
 if(p[0]==='x')document.execCommand('removeFormat');
 else{const prop=p[0]==='h'?'backgroundColor':'color',on=allHas(r,prop,cn(prop,p[1]),bx);
 if(p[0]==='h')document.execCommand('hiliteColor',false,on?'transparent':p[1]);else document.execCommand('foreColor',false,on?getComputedStyle(bx).color:p[1])}
-bx._x.t=get(bx);save();deck=null;s.collapseToEnd();lastR=null}
+if(st2)st2(get(bx));else{bx._x.t=get(bx);deck=null}save();s.collapseToEnd();lastR=null;if(st2){bx.blur();bx.removeAttribute('contenteditable')}}
 $('#pal').onmousedown=e=>e.preventDefault();
 $('#pal').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;closeP();
-if(i==='off'){cp=null;tbar();st('已退出涂色笔');return}
-if(hasSel()){paint(+i);cp=null;tbar();return}
-cp=+i;tbar();st('涂色笔：'+PL[cp][2]+'　选中文字即涂色，同样式再涂一次取消')};
+if(i==='off'){cp=null;tbar();penMark();st('已退出涂色笔');return}
+if(hasSel()){paint(+i);cp=null;tbar();penMark();return}
+cp=+i;tbar();penMark();st('涂色笔：'+PL[cp][2]+'　选中文字即涂色，同样式再涂一次取消')};
 let bt,md=false;
+function penMark(){const b=$('#qpen');if(!b)return;b.className=cp==null?'':'p';b.style.borderBottom=cp==null?'':'4px solid '+(PL[cp][0]==='x'?'var(--mut)':PL[cp][1])}
 function brushGo(){clearTimeout(bt);if(cp!=null&&hasSel())paint(cp)}
 document.addEventListener('mousedown',()=>{md=true});
 document.addEventListener('mouseup',()=>{md=false;if(cp!=null)setTimeout(brushGo,0)});
-document.addEventListener('selectionchange',()=>{const s=getSelection();let bx=null,r=null;if(s.rangeCount){r=s.getRangeAt(0);const n=r.commonAncestorContainer,b=n.nodeType===1?n:n.parentElement;bx=b&&b.closest('.bx')}
+document.addEventListener('selectionchange',()=>{const s=getSelection();let bx=null,r=null;if(s.rangeCount){r=s.getRangeAt(0);const n=r.commonAncestorContainer,b=n.nodeType===1?n:n.parentElement;bx=b&&b.closest('.bx,.pt')}
 if(bx){lastBox=bx;lastR=r.cloneRange()}else{lastBox=lastR=null}
 if(cp!=null&&!md){clearTimeout(bt);bt=setTimeout(brushGo,450)}});
 function ser(n){let s='';n.childNodes.forEach(c=>{
@@ -445,16 +447,16 @@ $('#ta').value=o.join('\n');$('#imp').open=true;st('已读取 '+f.name+'，确�
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function qs(Ls){const o=[];Ls.forEach(L=>{let ch='（未分章）';L.items.forEach((x,i)=>{if(x.r==='c')ch=plain(x.t)||'（空章节）';else if(x.r==='q')o.push({x,i,ch,L})})});return o}
 function tree(L,i){const d=L.items[i].d,root={k:[]},sk=[[d,root]];
-for(let j=i+1;j<L.items.length&&L.items[j].d>d&&!isR(L.items[j]);j++){const y=L.items[j],n={t:y.t,k:[]};
+for(let j=i+1;j<L.items.length&&L.items[j].d>d&&!isR(L.items[j]);j++){const y=L.items[j],n={t:y.t,k:[],src:y};
 while(sk[sk.length-1][0]>=y.d)sk.pop();sk[sk.length-1][1].k.push(n);sk.push([y.d,n])}
 return root.k}
 const pts=l=>{const o=[];l.forEach(n=>{const g=[];lns(n.t).forEach(x=>{if(!g.length||RXH.test(x))g.push(x);else g[g.length-1]+='\n'+x});
-if(!g.length){o.push({t:'',k:n.k});return}g.forEach((t,i)=>o.push({t:strip(t),k:i==g.length-1?n.k:[]}))});return o};
+if(!g.length){o.push({t:'',k:n.k});return}g.forEach((t,i)=>{const e={t:strip(t),k:i==g.length-1?n.k:[],set:v=>{const m=g[i].match(RXH);g[i]=(m?m[0].slice(m[1].length):'')+v;n.t=n.src.t=g.join('\n');e.t=v}};o.push(e)})});return o};
 function nodes(list,P){pts(list).forEach((n,i)=>{const w=el('div','nd'),b=el('div','ans mask'),s=el('div','sub');
 b.innerHTML='<b>'+(i+1)+'</b><span>点击显示</span>';
-b.open=()=>{if(!b.classList.contains('mask'))return;b.classList.remove('mask');b.lastChild.innerHTML=n.t||'';hyd(b.lastChild);nodes(n.k,s)};
-b.cover=()=>{b.classList.add('mask');b.lastChild.textContent='点击显示';s.innerHTML=''};
-b.onclick=()=>b.classList.contains('mask')?b.open():b.cover();w.append(b,s);P.append(w)})}
+b.open=()=>{if(!b.classList.contains('mask'))return;b.classList.remove('mask');b.lastChild.innerHTML=n.t||'';hyd(b.lastChild);if(n.set){b.lastChild.className='pt';b.lastChild._save=n.set}nodes(n.k,s)};
+b.cover=()=>{b.classList.add('mask');b.lastChild.className='';delete b.lastChild._save;b.lastChild.textContent='点击显示';s.innerHTML=''};
+b.onclick=()=>getSelection().isCollapsed&&b.classList.contains('mask')?b.open():b.cover();w.append(b,s);P.append(w)})}
 const LN=L=>L.title||'未命名题库';
 function mark(root,k){const kl=k.toLowerCase(),w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
 ns.forEach(t=>{if(t.parentElement.closest('b,button'))return;const s=t.data,sl=s.toLowerCase();let i=sl.indexOf(kl);if(i<0)return;const f=document.createDocumentFragment();let p=0;
@@ -489,27 +491,33 @@ const q=all.find(q=>q.x.id===deck[pos]);if(!q){deck=null;return draw2()}
 const x=q.x,k=tree(q.L,q.i),h=el('div','card');
 h.innerHTML='<div class="meta"></div><div class="qt"></div><div class="meta"></div>';
 h.children[0].textContent=(multi?LN(q.L)+' · ':'')+q.ch+'　第 '+(pos+1)+' / '+deck.length+' 题'+(x.w?'　错题':'');
-h.children[1].innerHTML=x.t||'';hyd(h.children[1]);h.children[2].textContent=k.length?'共 '+pts(k).length+' 条':'这道题还没有答案条目';
+h.children[1].innerHTML=x.t||'';h.children[1].classList.add('pt');h.children[1]._save=v=>{x.t=v};hyd(h.children[1]);h.children[2].textContent=k.length?'共 '+pts(k).length+' 条':'这道题还没有答案条目';
 const A=el('div');nodes(k,A);h.append(A);B.append(h);
 if(hlId===x.id&&hlQ){if(hlEx){let z;while(z=h.querySelector('.mask'))z.open()}mark(h,hlQ)}
 const bar=el('div','bar qbar');
 const acts={prev:['前翻',()=>{hlId=null;pos=(pos+deck.length-1)%deck.length;draw2()}],nxt:['后翻',next],
 rnd:['随机',()=>order2(1)],seq:['顺序',()=>order2(0)],
-fav:['✨',()=>{x.fv?delete x.fv:x.fv=1;save();draw2()}],
+fav:['✨',e=>{x.fv?delete x.fv:x.fv=1;e.target.classList.toggle('p');save()}],
 no:['✘',()=>{x.w=1;save();next()}],yes:['✔',()=>{delete x.w;save();next()}],
 open:['全部展开',()=>{let m;while(m=h.querySelector('.mask'))m.open();if(hlId===x.id&&hlQ)mark(h,hlQ)}],ov:['概览',ov],
+pen:['涂色',()=>{$('#pal [data-i=off]').hidden=cp==null;popup($('#pal'),$('#qpen'))}],
 cut:['斩题',()=>{if(!confirm('删除这道题及其答案？'))return;const L=q.L,del=()=>{let c=1;while(L.items[q.i+c]&&L.items[q.i+c].d>x.d&&!isR(L.items[q.i+c]))c++;L.items.splice(q.i,c)};if(L===S)snap();del();save();deck.splice(pos,1);hlId=null;if(pos>=deck.length)deck=null;draw2()}],
 ask:['询问',()=>askOpen(q,k)],zo:['－',()=>zoom(-1)],zi:['＋',()=>zoom(1)]};
 const cf=R.qbar=R.qbar||{hide:[],ord:[]},keys=Object.keys(acts),ord=[...cf.ord.filter(n=>keys.includes(n)),...keys.filter(n=>!cf.ord.includes(n))];
 const mk2=(n,f,c)=>{const e=el('button',c||'');e.textContent=n;e.onclick=f;return e};
 ord.forEach(n=>{if(!cf.hide.includes(n))bar.append(mk2(acts[n][0],acts[n][1],(n==='fav'&&x.fv)||(n==='rnd'&&!R.seq)||(n==='seq'&&R.seq)?'p':''))});
-bar.append(mk2('自定义',()=>{qcus=!qcus;draw2()}));
-if(qcus){const P=el('div');P.style.width='100%';P.style.maxHeight='40vh';P.style.overflow='auto';
-ord.forEach((n,i)=>{const r=el('div','cr'),c=el('input'),t=el('span');c.type='checkbox';c.checked=!cf.hide.includes(n);t.textContent=acts[n][0];t.style.flex=1;
-c.onchange=()=>{cf.hide=c.checked?cf.hide.filter(v=>v!==n):[...cf.hide,n];save();draw2()};
-r.append(c,t,mk2('↑',()=>{if(!i)return;const o=[...ord];o.splice(i-1,0,o.splice(i,1)[0]);cf.ord=o;save();draw2()}));P.append(r)});bar.append(P)}
-B.append(bar);const Q=el('div');Q.id='qal';Q.dataset.id=x.id;Q.card=cardText(q,k);B.append(Q);qaDraw()}
-let qcus=false;
+{const b=[...bar.children].find(e=>e.textContent==='涂色');if(b){b.id='qpen';b.onmousedown=e=>e.preventDefault()}}
+qc={acts,cf,ord};bar.append(mk2('自定义',qcusWin));
+B.append(bar);const Q=el('div');Q.id='qal';Q.dataset.id=x.id;Q.card=cardText(q,k);B.append(Q);qaDraw();penMark()}
+let qc;
+function qcusWin(){const{acts,cf,ord}=qc,P=$('#rp');closeP();P.style.top='';P.style.left='';
+P.innerHTML='<div class="ph"><b>自定义按钮</b><span class="sp"></span><button id="qx" title="关闭">✕</button></div><div class="cb2" id="qg"></div>';
+const G=$('#qg'),n=ord.length,h=Math.ceil(n/2),redo=()=>{save();draw2();qcusWin()};G.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;max-height:65vh;overflow:auto';
+ord.forEach((k,i)=>{const r=el('div'),c=el('input'),t=el('span'),u=el('button');r.style.cssText='display:flex;align-items:center;gap:6px';r.style.gridColumn=i<h?1:2;r.style.gridRow=i<h?i+1:n-i;
+c.type='checkbox';c.checked=!cf.hide.includes(k);t.textContent=acts[k][0];t.style.flex=1;u.textContent='↑';
+c.onchange=()=>{cf.hide=c.checked?cf.hide.filter(v=>v!==k):[...cf.hide,k];redo()};
+u.onclick=e=>{e.stopPropagation();if(!i)return;const o=[...ord];o.splice(i-1,0,o.splice(i,1)[0]);cf.ord=o;redo()};r.append(c,t,u);G.append(r)});
+$('#qx').onclick=closeP;P.hidden=false}
 const inPick=q=>(!q.L.cfg.off.includes(q.ch)||(R.fav&&q.x.fv))&&(!WO()||q.x.w);
 function order2(rand){const all=qs(sLibs()).filter(q=>inPick(q)).map(q=>q.x.id),cur=deck[pos];R.seq=rand?0:1;
 if(rand){deck=[cur,...shuf(all.filter(i=>i!==cur))];pos=0}else{deck=all;pos=Math.max(0,all.indexOf(cur))}save();draw2()}
