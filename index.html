@@ -96,7 +96,7 @@ body.mqm #list{cursor:crosshair;user-select:none}
 button{-webkit-tap-highlight-color:transparent}
 button:active,button.hit{background:var(--ac)!important;border-color:var(--ac)!important;color:var(--bg)!important;transform:scale(.95)}
 button.p:active,button.p.hit{filter:brightness(.7)}
-.qbar{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;z-index:5}
+.qbar{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;z-index:5}.qbar>button{flex:none;white-space:nowrap}
 .md,#qal .qa .md{white-space:normal}.md p,.md ul,.md ol,.md pre,.md blockquote{margin:6px 0}.md ul,.md ol{padding-left:22px}.md h4{margin:10px 0 4px}
 .md .tw,.md pre{overflow-x:auto}.md table{border-collapse:collapse}.md td,.md th{border:1px solid var(--bd);padding:4px 8px}.md blockquote{border-left:3px solid var(--bd);padding-left:8px}
 .fu{border-left:3px solid var(--ac);padding-left:10px;margin:10px 0}.fq{font-weight:600}.qa textarea{min-height:60px}
@@ -279,7 +279,7 @@ else mut(act[a])};
 function fin(){const rs=[...document.querySelectorAll('#cus .cr')];S.cfg.ord=rs.map(r=>r.dataset.k);S.cfg.hide=rs.filter(r=>!r.querySelector('input').checked).map(r=>r.dataset.k);save();tbar();closeP()}
 const fd=document.createElement('div');fd.className='pop';fd.hidden=true;fd.innerHTML='<div class="bar"><input placeholder="关键词" style="font:inherit;width:150px;padding:6px 8px"><button class="p">勾选</button></div><div class="meta"></div>';document.body.append(fd);
 function closeP(){$('#pal').hidden=$('#cus').hidden=$('#rp').hidden=$('#tp').hidden=fd.hidden=true}
-function popup(P,b){const was=!P.hidden;closeP();if(was)return;P.hidden=false;const r=b.getBoundingClientRect();P.style.top=r.bottom+4+'px';P.style.left=Math.max(8,Math.min(r.left,innerWidth-P.offsetWidth-8))+'px'}
+function popup(P,b){const was=!P.hidden;closeP();if(was)return;P.hidden=false;const r=b.getBoundingClientRect();const h=P.offsetHeight,vh=window.visualViewport?visualViewport.height:innerHeight;let y=r.bottom+4;if(y+h>vh-8)y=r.top-h-4;P.style.top=Math.max(8,Math.min(y,vh-h-8))+'px';P.style.left=Math.max(8,Math.min(r.left,innerWidth-P.offsetWidth-8))+'px'}
 document.addEventListener('mousedown',e=>{if(!e.target.closest('.pop,#tb'))closeP()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeP()});
 function cus(){const P=$('#cus');if(!P.hidden){closeP();return}closeP();
@@ -307,10 +307,11 @@ if(!t.data.slice(a,b).trim())continue;any=true;if(eff(t.parentElement,prop,bx)!=
 function pen(){$('#pal [data-i=off]').hidden=cp==null;popup($('#pal'),$('#tb [data-a=pen]'))}
 function paint(i){const p=PL[i],bx=lastBox,r=lastR,st2=bx._save;if(st2){bx.contentEditable='true';bx.setAttribute('inputmode','none')}else snap();bx.focus();const s=getSelection();s.removeAllRanges();s.addRange(r);
 document.execCommand('styleWithCSS',false,true);
-if(p[0]==='x')document.execCommand('removeFormat');
+if(p[0]==='x'){if(bx._raw){document.execCommand('hiliteColor',false,'transparent');document.execCommand('foreColor',false,getComputedStyle(bx).color)}else document.execCommand('removeFormat')}
 else{const prop=p[0]==='h'?'backgroundColor':'color',on=allHas(r,prop,cn(prop,p[1]),bx);
 if(p[0]==='h')document.execCommand('hiliteColor',false,on?'transparent':p[1]);else document.execCommand('foreColor',false,on?getComputedStyle(bx).color:p[1])}
-if(st2)st2(get(bx));else{bx._x.t=get(bx);deck=null}save();s.collapseToEnd();lastR=null;if(st2){bx.blur();bx.removeAttribute('contenteditable')}}
+if(bx._raw){const c=getComputedStyle(bx).color;bx.querySelectorAll('span[style]').forEach(e=>{if(e.style.color===c)e.style.color='';if(e.style.backgroundColor==='transparent')e.style.backgroundColor=''})}
+if(st2)st2(bx._raw?bx.innerHTML:get(bx));else{bx._x.t=get(bx);deck=null}save();s.collapseToEnd();lastR=null;if(st2){bx.blur();bx.removeAttribute('contenteditable')}}
 $('#pal').onmousedown=e=>e.preventDefault();
 $('#pal').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;closeP();
 if(i==='off'){cp=null;tbar();penMark();st('已退出涂色笔');return}
@@ -485,7 +486,7 @@ C.append(hd,lst,bt);
 $('#wo').checked=WO();
 if(!deck){deck=all.filter(q=>inPick(q)).map(q=>q.x.id);if(!R.seq)deck=shuf(deck);pos=0}
 if(jump){const j=deck.indexOf(jump);if(j>=0)pos=j;else{const e=deck.length;deck.splice(e?pos+1:0,0,jump);pos=e?pos+1:0}hlId=jump;jump=null}
-const B=$('#card');B.innerHTML='';
+const B=$('#card'),qx=B.querySelector('.qbar')?.scrollLeft||0;B.innerHTML='';
 if(!deck.length){B.innerHTML='<p class="meta">'+(WO()?'范围内没有错题。':'范围内没有题目：到「整理」里把行设为题目。')+'</p>';return}
 const q=all.find(q=>q.x.id===deck[pos]);if(!q){deck=null;return draw2()}
 const x=q.x,k=tree(q.L,q.i),h=el('div','card');
@@ -508,7 +509,7 @@ const mk2=(n,f,c)=>{const e=el('button',c||'');e.textContent=n;e.onclick=f;retur
 ord.forEach(n=>{if(!cf.hide.includes(n))bar.append(mk2(acts[n][0],acts[n][1],(n==='fav'&&x.fv)||(n==='rnd'&&!R.seq)||(n==='seq'&&R.seq)?'p':''))});
 {const b=[...bar.children].find(e=>e.textContent==='涂色');if(b){b.id='qpen';b.onmousedown=e=>e.preventDefault()}}
 qc={acts,cf,ord};bar.append(mk2('自定义',qcusWin));
-B.append(bar);const Q=el('div');Q.id='qal';Q.dataset.id=x.id;Q.card=cardText(q,k);B.append(Q);qaDraw();penMark()}
+B.append(bar);bar.scrollLeft=qx;bar.addEventListener('wheel',e=>{if(bar.scrollWidth>bar.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();bar.scrollLeft+=e.deltaY}},{passive:false});const Q=el('div');Q.id='qal';Q.dataset.id=x.id;Q.card=cardText(q,k);B.append(Q);qaDraw();penMark()}
 let qc;
 function qcusWin(){const{acts,cf,ord}=qc,P=$('#rp');closeP();P.style.top='';P.style.left='';
 P.innerHTML='<div class="ph"><b>自定义按钮</b><span class="sp"></span><button id="qx" title="关闭">✕</button></div><div class="cb2" id="qg"></div>';
@@ -715,8 +716,8 @@ function qaDraw(){const B=$('#qal');if(!B)return;const act_=document.activeEleme
 const mkb=(n,f,c)=>{const b=el('button',c||'');b.textContent=n;b.onclick=f;return b},box_=(c,h)=>{const d=el('div',c);d.innerHTML=h;return d};
 const wait=key=>{const p=aiq[key],w=el('div','fu');w.append(box_('fq',esc('问：'+p.q)));const m=el('div','meta');if(p.err)m.textContent=p.err;else{m.dataset.t=key;m.textContent='生成中… '+Math.round((Date.now()-p.t0)/1000)+' 秒'}
 w.append(m,mkb(p.err?'关闭':'取消',()=>{delete aiq[key];p.ab.abort();qaDraw()}));return w};
-(R.qa[id]||[]).forEach(e=>{const d=el('details','qa'),s=el('summary');d.open=opened.has(e.id);s.textContent='问：'+e.q;d.ontoggle=()=>d.open?opened.add(e.id):opened.delete(e.id);d.append(s,box_('qt md',mdHtml(e.a)));
-(e.f||[]).forEach(f=>{const w=el('div','fu');w.append(box_('fq',esc('追问：'+f.q)),box_('qt md',mdHtml(f.a)));d.append(w)});
+(R.qa[id]||[]).forEach(e=>{const d=el('details','qa'),s=el('summary');d.open=opened.has(e.id);s.textContent='问：'+e.q;d.ontoggle=()=>d.open?opened.add(e.id):opened.delete(e.id);const ansBox=o=>{const n=box_('qt md pt',o.h||mdHtml(o.a));n._raw=1;n._save=v=>{o.h=v};return n};d.append(s,ansBox(e));
+(e.f||[]).forEach(f=>{const w=el('div','fu');w.append(box_('fq',esc('追问：'+f.q)),ansBox(f));d.append(w)});
 if(aiq[e.id])d.append(wait(e.id));
 const ta=el('textarea');ta.placeholder='继续追问';ta.value=draft[e.id]||'';ta.dataset.fk=e.id;ta.oninput=()=>draft[e.id]=ta.value;ta.onkeydown=v=>v.stopPropagation();
 const go=mkb('发送',()=>{const q=ta.value.trim();if(!q||(aiq[e.id]&&!aiq[e.id].err))return;const bad=aiBad(aiCur());if(bad){alert(bad+'（在「询问」里设置）');return}
