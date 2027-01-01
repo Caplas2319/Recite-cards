@@ -442,7 +442,7 @@ fsrc=src;$('#fundo').hidden=false;$('#ta').value=out;const cut=j.stop_reason==='
 m.textContent=cut?'⚠ 输出被截断，建议分章节整理':'整理好了：在上面微调，再点「开始编辑」'}
 catch(e){m.textContent=e.name==='AbortError'?'超时，建议分章节整理':'失败：'+e.message}finally{clearTimeout(tm);clearInterval(iv);m.textContent+='（用时 '+Math.round((Date.now()-t0)/1000)+' 秒）';bt.disabled=false}};
 function addMD(ls){let last=null,qi=null;ls.forEach(l=>{const h=l.match(/^(#{1,3})\s+(.*)/),li=l.match(/^([\t ]*)[-*•]\s+(.*)/);
-if(h){const r=['n','c','q'][h[1].length-1];last=null;const it={id:uid(),t:esc(h[2].trim()),d:r==='q'?1:0,r};qi=r==='q'?it:null;S.items.push(it)}
+if(h){const r=['n','c','q'][h[1].length-1];last=null;const m=r==='c'?h[2].match(/^((?:›\s*)*)(.*)/):null,it={id:uid(),t:esc((m?m[2]:h[2]).trim()),d:r==='q'?1:0,r};qi=r==='q'?it:null;S.items.push(it);if(m)it.d=m[1]?m[1].split('›').length-1:chLv(it)}
 else if(li){last={id:uid(),t:esc(li[2].trim()),d:2+Math.floor(li[1].replace(/\t/g,'  ').length/2),r:'a'};S.items.push(last)}
 else if(last||qi)(last||qi).t+='\n'+esc(l.trim());else S.items.push({id:uid(),t:esc(l.trim()),d:0,r:''})})}
 $('#add').onclick=()=>{const ls=$('#ta').value.split(/\r?\n/).filter(l=>l.trim());if(!ls.length)return;
