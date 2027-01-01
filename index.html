@@ -238,7 +238,7 @@ mut(()=>{let n=0;S.items.forEach(x=>{if(/^[cns]$/.test(x.r))n=0;else if(x.r==='q
 function parseAns(src){const o=[],bad=[];let hs=[];src.split(/\r?\n/).forEach(raw=>{let l=raw.normalize('NFKC').trim();if(!l)return;
 if(l[0]==='#'){hs=[...hs,l.replace(/^#+/,'').trim()];return}
 if(!/\d\s*[.、:)]?\s*[A-Ha-h]/.test(l)){hs=[...hs,l];return}
-const rest=l.replace(/(\d+)(?:\s*[-~—–]\s*(\d+))?\s*[.、:)]?\s*([A-Ha-h](?:[A-Ha-h \t]*[A-Ha-h])?)/g,(m,a,b,v)=>{v=v.replace(/\s/g,'').toUpperCase();a=+a;
+const rest=l.replace(/(\d+)(?:\s*[-~‐-―−〜至]\s*(\d+))?\s*[.、:)]?\s*([A-Ha-h](?:[A-Ha-h \t]*[A-Ha-h])?)/g,(m,a,b,v)=>{v=v.replace(/\s/g,'').toUpperCase();a=+a;
 if(b===undefined)o.push({hs,n:a,v});else if(v.length===+b-a+1)[...v].forEach((c,i)=>o.push({hs,n:a+i,v:c}));else bad.push(a+'-'+b+' 应有 '+(+b-a+1)+' 个字母，实际 '+v.length+' 个');return''});
 if(rest.replace(/[\s,;。、.]/g,''))bad.push('看不懂：'+raw.trim())});return{o,bad}}
 function planAns(src){const{o,bad}=parseAns(src),Q=[],P=chPath();
@@ -250,12 +250,13 @@ const same=(p,c)=>{let i=0;while(i<p.length&&i<c.length&&p[i]===c[i])i++;return 
 let cur=[],last=0;const miss=new Set(),res=[];
 o.forEach(a=>{for(;last<a.hs.length;last++){const h=a.hs[last],k=key(h);if(!k)continue;
 let c=nodes_.filter(p=>key(p[p.length-1])===k);if(!c.length)c=nodes_.filter(p=>key(p[p.length-1]).includes(k));if(!c.length)c=nodes_.filter(p=>key(p.join('')).includes(k));
+const no=t=>(t.normalize('NFKC').replace(/\s/g,'').match(/^第[^章]{1,8}章/)||[])[0];if(!c.length&&no(h))c=nodes_.filter(p=>no(p[p.length-1])===no(h));
 if(!c.length){miss.add('章节没找到：'+h);cur=null;continue}
 const base=cur||[],best=Math.max(...c.map(p=>same(p,base)));c=c.filter(p=>same(p,base)===best);const top=Math.min(...c.map(p=>p.length));c=c.filter(p=>p.length===top);
 if(c.length>1){miss.add('章节不明确（请在前面写上章名）：'+h);cur=null}else cur=c[0]}
 res.push({a,cur})});
 const add=[],used=new Set();let skip=0;
-res.forEach(({a,cur})=>{if(!cur)return;let c=Q.filter(q=>q.n===a.n&&same(q.ps,cur)===cur.length);const ex=c.filter(q=>q.ps.length===cur.length);if(ex.length)c=ex;
+res.forEach(({a,cur})=>{if(!cur)return;let c=Q.filter(q=>q.n===a.n&&same(q.ps,cur)===cur.length);const ex=c.filter(q=>q.ps.length===cur.length);if(ex.length)c=ex;else if(cur.length&&c.length>1){const f=Q.find(q=>same(q.ps,cur)===cur.length).ps.join('\u0001');c=c.filter(q=>q.ps.join('\u0001')===f)}
 const tag=(cur.length?cur.join(' › ')+' ':'')+'第'+a.n+'题';
 if(c.length!==1){miss.add(tag+(c.length?'（匹配到多题）':'（没找到）'));return}
 const q=c[0];if(q.has||used.has(q.x.id))skip++;else{used.add(q.x.id);add.push({q:q.x,v:a.v})}});
