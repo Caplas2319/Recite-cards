@@ -515,6 +515,9 @@ const q=all.find(q=>q.x.id===deck[pos]);if(!q){deck=null;return draw2()}
 const x=q.x,k=tree(q.L,q.i),h=el('div','card');
 h.innerHTML='<div class="meta"></div><div class="qt"></div><div class="meta"></div>';
 h.children[0].textContent=(multi?LN(q.L)+' · ':'')+q.ch+'　第 '+(pos+1)+' / '+deck.length+' 题'+(x.w?'　错题':'');
+const dn=el('span'),ids=new Set(deck),cnt_=()=>{dn.textContent='　已做 '+all.filter(a=>a.x.dn&&ids.has(a.x.id)).length+' 题'},did=()=>{if(x.dn)return;x.dn=1;save();cnt_()};cnt_();dn.style.cursor='pointer';
+dn.onclick=()=>{if(!confirm('清零当前这组题的已做记录？'))return;all.forEach(a=>{if(ids.has(a.x.id))delete a.x.dn});save();draw2()};h.children[0].append(dn);
+h.addEventListener('click',e=>{if(e.target.closest('.ans'))did()});
 h.children[1].innerHTML=x.t||'';h.children[1].classList.add('pt');h.children[1]._save=v=>{x.t=v};hyd(h.children[1]);h.children[2].textContent=k.length?'共 '+pts(k).length+' 条':'这道题还没有答案条目';
 const A=el('div');nodes(k,A);h.append(A);B.append(h);
 if(hlId===x.id&&hlQ){if(hlEx){let z;while(z=h.querySelector('.mask'))z.open()}mark(h,hlQ)}
@@ -522,8 +525,8 @@ const bar=el('div','bar qbar');
 const acts={prev:['前翻',()=>{hlId=null;pos=(pos+deck.length-1)%deck.length;draw2()}],nxt:['后翻',next],
 rnd:['随机',()=>order2(1)],seq:['顺序',()=>order2(0)],
 fav:['✨',e=>{x.fv?delete x.fv:x.fv=1;e.target.classList.toggle('p');save()}],
-no:['✘',()=>{x.w=1;save();next()}],yes:['✔',()=>{delete x.w;save();next()}],
-open:['全部展开',()=>{let m;while(m=h.querySelector('.mask'))m.open();if(hlId===x.id&&hlQ)mark(h,hlQ)}],ov:['概览',ov],
+no:['✘',()=>{x.w=1;x.dn=1;save();next()}],yes:['✔',()=>{delete x.w;x.dn=1;save();next()}],
+open:['全部展开',()=>{if(h.querySelector('.ans'))did();let m;while(m=h.querySelector('.mask'))m.open();if(hlId===x.id&&hlQ)mark(h,hlQ)}],ov:['概览',ov],
 pen:['涂色',()=>{$('#pal [data-i=off]').hidden=cp==null;popup($('#pal'),$('#qpen'))}],
 cut:['斩题',()=>{if(!confirm('删除这道题及其答案？'))return;const L=q.L,del=()=>{let c=1;while(L.items[q.i+c]&&L.items[q.i+c].d>x.d&&!isR(L.items[q.i+c]))c++;L.items.splice(q.i,c)};if(L===S)snap();del();save();deck.splice(pos,1);hlId=null;if(pos>=deck.length)deck=null;draw2()}],
 ask:['询问',()=>askOpen(q,k)],zo:['－',()=>zoom(-1)],zi:['＋',()=>zoom(1)]};
@@ -537,7 +540,7 @@ let qc;
 function qcusWin(){const{acts,cf,ord}=qc,P=$('#rp');closeP();P.style.top='';P.style.left='';
 P.innerHTML='<div class="ph"><b>自定义按钮</b><span class="sp"></span><button id="qx" title="关闭">✕</button></div><div class="cb2" id="qg"></div>';
 const G=$('#qg'),n=ord.length,h=Math.ceil(n/2),redo=()=>{save();draw2();qcusWin()};G.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;max-height:65vh;overflow:auto';
-ord.forEach((k,i)=>{const r=el('div'),c=el('input'),t=el('span'),u=el('button');r.style.cssText='display:flex;align-items:center;gap:6px';r.style.gridColumn=i<h?1:2;r.style.gridRow=i<h?i+1:n-i;
+ord.forEach((k,i)=>{const r=el('div'),c=el('input'),t=el('span'),u=el('button');r.style.cssText='display:flex;align-items:center;gap:6px';r.style.gridColumn=i<h?1:2;r.style.gridRow=i<h?i+1:i-h+1;
 c.type='checkbox';c.checked=!cf.hide.includes(k);t.textContent=acts[k][0];t.style.flex=1;u.textContent='↑';
 c.onchange=()=>{cf.hide=c.checked?cf.hide.filter(v=>v!==k):[...cf.hide,k];redo()};
 u.onclick=e=>{e.stopPropagation();if(!i)return;const o=[...ord];o.splice(i-1,0,o.splice(i,1)[0]);cf.ord=o;redo()};r.append(c,t,u);G.append(r)});
